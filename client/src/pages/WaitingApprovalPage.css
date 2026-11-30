@@ -1,0 +1,42 @@
+.waiting-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--spacing-4);
+  background-color: var(--color-bg);
+}
+
+.waiting-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-8) var(--spacing-6);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.waiting-spinner {
+  font-size: 40px;
+  margin-bottom: var(--spacing-4);
+}
+
+.waiting-card h1 {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+.waiting-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-6);
+  line-height: 1.6;
+}
+
+.waiting-back-btn {
+  width: 100%;
+}

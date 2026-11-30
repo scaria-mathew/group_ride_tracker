@@ -1,4 +1,20 @@
+import mongoose from 'mongoose';
 import { LocationPoint } from '../models/LocationPoint.js';
+import { User } from '../models/User.js';
+import { GroupMember } from '../models/GroupMember.js';
+import { Ride } from '../models/Ride.js';
+
+/**
+ * In-memory cache of last-known positions per roomId -> Map<userId, locationPayload>.
+ * Used to seed the live map immediately when a member joins or reloads.
+ */
+const lastKnownByRoom = new Map();
+
+/**
+ * Simple per-user rate limiter for location:update (min 1500ms between updates).
+ */
+const lastUpdateByUser = new Map();
+const MIN_UPDATE_INTERVAL_MS = 1500;
 
 /**
  * Socket.IO handler for real-time location tracking and room management.
@@ -6,28 +22,108 @@ import { LocationPoint } from '../models/LocationPoint.js';
  * so members only receive location data for their own group/ride.
  */
 export function registerLocationHandlers(io) {
-  io.on('connection', (socket) => {
+  io.on('connection', async (socket) => {
     console.log(`[Socket] Client connected: ${socket.id}`);
 
-    // Join a tracking room (e.g., prototype-room or group room)
-    socket.on('room:join', (data) => {
+    // If the client sent an auth token in handshake, resolve user and join their personal room
+    const token = socket.handshake.auth?.token;
+    if (token && typeof token === 'string') {
+      try {
+        const user = await User.findOne({ token });
+        if (user) {
+          socket.data.authUserId = user._id.toString();
+          socket.data.displayName = user.displayName;
+          socket.data.vehicleType = user.vehicleType;
+          // Personal room allows server to notify pending users when approved/removed
+          socket.join(`user:${user._id.toString()}`);
+        }
+      } catch (err) {
+        console.error('[Socket] Auth lookup error:', err.message);
+      }
+    }
+
+    // Join a tracking room (groupId or prototype-room)
+    socket.on('room:join', async (data) => {
       const { roomId = 'prototype-room', userId, displayName = 'Anonymous', vehicleType = 'bike' } = data || {};
-      
+      const resolvedUserId = socket.data.authUserId || userId || socket.id;
+
+      // If roomId is a MongoDB ObjectId (a real group), verify approved membership
+      if (mongoose.Types.ObjectId.isValid(roomId)) {
+        if (!socket.data.authUserId) {
+          socket.emit('room:error', { error: 'Authentication required to join group room' });
+          return;
+        }
+        const membership = await GroupMember.findOne({
+          groupId: roomId,
+          userId: socket.data.authUserId,
+          status: 'approved'
+        });
+        if (!membership) {
+          socket.emit('room:error', { error: 'You are not an approved member of this group' });
+          return;
+        }
+        socket.data.isGroupRoom = true;
+      } else {
+        socket.data.isGroupRoom = false;
+      }
+
       socket.join(roomId);
       socket.data.roomId = roomId;
-      socket.data.userId = userId || socket.id;
-      socket.data.displayName = displayName;
-      socket.data.vehicleType = vehicleType;
+      socket.data.userId = resolvedUserId;
+      socket.data.displayName = socket.data.displayName || displayName;
+      socket.data.vehicleType = socket.data.vehicleType ?? vehicleType;
 
-      console.log(`[Socket] ${displayName} (${socket.id}) joined room: ${roomId}`);
+      console.log(`[Socket] ${socket.data.displayName} (${socket.id}) joined room: ${roomId}`);
 
       // Notify others in the room
       socket.to(roomId).emit('member:joined', {
         userId: socket.data.userId,
-        displayName,
-        vehicleType,
+        displayName: socket.data.displayName,
+        vehicleType: socket.data.vehicleType,
         joinedAt: new Date().toISOString()
       });
+
+      // Seed last-known member positions so the joining member sees everyone on the map immediately
+      const cachedPositions = lastKnownByRoom.get(roomId);
+      if (cachedPositions && cachedPositions.size > 0) {
+        for (const payload of cachedPositions.values()) {
+          socket.emit('location:update', payload);
+        }
+      } else if (socket.data.isGroupRoom) {
+        // Fallback: check DB for latest points in any active ride for this group
+        try {
+          const activeRide = await Ride.findOne({ groupId: roomId, status: 'active' });
+          if (activeRide) {
+            const approved = await GroupMember.find({ groupId: roomId, status: 'approved' })
+              .populate('userId', 'displayName vehicleType');
+
+            for (const m of approved) {
+              if (!m.userId) continue;
+              const latest = await LocationPoint.findOne({
+                rideId: activeRide._id,
+                userId: m.userId._id
+              }).sort({ receivedAt: -1 });
+
+              if (latest) {
+                socket.emit('location:update', {
+                  userId: m.userId._id.toString(),
+                  displayName: m.userId.displayName,
+                  vehicleType: m.userId.vehicleType || 'bike',
+                  lat: latest.lat,
+                  lng: latest.lng,
+                  accuracy: latest.accuracy,
+                  speed: latest.speed,
+                  heading: latest.heading,
+                  sentAt: latest.recordedAt.toISOString(),
+                  receivedAt: latest.receivedAt.toISOString()
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.error('[Socket] Error seeding last-known positions:', err.message);
+        }
+      }
     });
 
     // Handle incoming real-time location update
@@ -35,16 +131,42 @@ export function registerLocationHandlers(io) {
       try {
         const { lat, lng, accuracy, speed, heading, sentAt, rideId } = data || {};
 
-        // Validation: lat and lng must be valid numbers
-        if (typeof lat !== 'number' || typeof lng !== 'number') {
+        // Validation: lat and lng must be valid finite numbers
+        if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
           return;
         }
 
         const roomId = socket.data.roomId || 'prototype-room';
+        const userId = socket.data.userId || socket.id;
+
+        // Rate-limit location updates per user
+        const now = Date.now();
+        const lastTime = lastUpdateByUser.get(userId) || 0;
+        if (now - lastTime < MIN_UPDATE_INTERVAL_MS) {
+          return;
+        }
+        lastUpdateByUser.set(userId, now);
+
+        // For real group rooms, verify user is approved and ride is active
+        let resolvedRideId = rideId;
+        if (socket.data.isGroupRoom) {
+          if (!socket.data.authUserId) return;
+          const membership = await GroupMember.findOne({
+            groupId: roomId,
+            userId: socket.data.authUserId,
+            status: 'approved'
+          });
+          if (!membership) return;
+
+          const activeRide = await Ride.findOne({ groupId: roomId, status: 'active' });
+          if (!activeRide) return;
+          resolvedRideId = activeRide._id.toString();
+        }
+
         const receivedAt = new Date().toISOString();
 
         const locationPayload = {
-          userId: socket.data.userId || socket.id,
+          userId,
           displayName: socket.data.displayName || 'Rider',
           vehicleType: socket.data.vehicleType || 'bike',
           lat,
@@ -56,16 +178,21 @@ export function registerLocationHandlers(io) {
           receivedAt
         };
 
-        // Broadcast to all clients in the room (including or excluding sender)
-        // We broadcast to everyone in the room so all phones update their map
+        // Cache last-known position for this room
+        if (!lastKnownByRoom.has(roomId)) {
+          lastKnownByRoom.set(roomId, new Map());
+        }
+        lastKnownByRoom.get(roomId).set(userId, locationPayload);
+
+        // Broadcast to all clients in the room
         io.to(roomId).emit('location:update', locationPayload);
 
-        // If active rideId is provided and valid, persist to MongoDB
-        if (rideId && socket.data.userId) {
+        // If active rideId is available, persist to MongoDB
+        if (resolvedRideId && mongoose.Types.ObjectId.isValid(resolvedRideId) && mongoose.Types.ObjectId.isValid(userId)) {
           try {
             await LocationPoint.create({
-              rideId,
-              userId: socket.data.userId,
+              rideId: resolvedRideId,
+              userId,
               lat,
               lng,
               accuracy,
@@ -75,7 +202,6 @@ export function registerLocationHandlers(io) {
               receivedAt: new Date(receivedAt)
             });
           } catch (dbErr) {
-            // Non-blocking log if DB insertion fails (e.g. during standalone tests)
             console.error('[Socket] Failed to save location point:', dbErr.message);
           }
         }

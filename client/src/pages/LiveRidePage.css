@@ -1,0 +1,61 @@
+.end-ride-header-btn {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--font-size-xs);
+  border-radius: var(--radius-md);
+}
+
+.join-request-banner {
+  border-left: 4px solid #0d7c66;
+}
+
+.join-request-banner-title {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0d7c66;
+  margin-bottom: var(--spacing-2);
+}
+
+.join-request-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: 4px 0;
+}
+
+.join-request-banner-name {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.join-request-banner-actions {
+  display: flex;
+  gap: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+.btn-banner-approve {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-md);
+  border: none;
+  background-color: #0d7c66;
+  color: #ffffff;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-banner-reject {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}

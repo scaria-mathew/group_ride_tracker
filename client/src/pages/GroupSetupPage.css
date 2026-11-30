@@ -1,0 +1,122 @@
+/* GroupSetupPage: matches wireframe 01-join-group.png */
+
+.group-setup-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--spacing-4);
+  background-color: var(--color-bg);
+}
+
+.group-setup-card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--spacing-6);
+}
+
+.group-setup-userbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-5);
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.btn-link-muted {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 8px;
+}
+
+.btn-link-muted:hover {
+  color: var(--color-danger);
+}
+
+.group-setup-title {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+.group-setup-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-6);
+}
+
+.code-input {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.group-setup-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-4);
+  border: 1px solid #fca5a5;
+}
+
+.btn-teal-solid {
+  background-color: #0d7c66;
+  color: var(--color-text-inverse);
+}
+
+.btn-teal-solid:hover {
+  background-color: #0a6b58;
+}
+
+.btn-teal-outline {
+  background-color: var(--color-surface);
+  color: #0d7c66;
+  border: 1.5px solid #0d7c66;
+}
+
+.btn-teal-outline:hover {
+  background-color: #f0fdf9;
+}
+
+.group-primary-btn,
+.group-secondary-btn {
+  width: 100%;
+  min-height: 54px;
+  font-size: var(--font-size-lg);
+  border-radius: var(--radius-lg);
+}
+
+.group-primary-btn {
+  margin-top: var(--spacing-2);
+}
+
+.group-secondary-btn {
+  margin-top: var(--spacing-3);
+}
+
+.group-setup-privacy {
+  margin-top: var(--spacing-8);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

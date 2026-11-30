@@ -1,0 +1,105 @@
+/* ProfilePage: matches wireframe 01-join-group.png */
+
+.profile-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--spacing-4);
+  background-color: var(--color-bg);
+}
+
+.profile-card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--spacing-6);
+}
+
+/* Title and subtitle */
+.profile-title {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+.profile-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-6);
+}
+
+/* Vehicle toggle — pill-style buttons like the wireframe */
+.vehicle-toggle {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.vehicle-btn {
+  flex: 1;
+  min-height: var(--min-touch-target);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  font-family: inherit;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vehicle-btn:hover {
+  border-color: var(--color-text-muted);
+}
+
+/* Active (selected) vehicle button — teal fill like wireframe */
+.vehicle-btn-active {
+  background-color: #0d7c66;
+  color: var(--color-text-inverse);
+  border-color: #0d7c66;
+}
+
+.vehicle-btn-active:hover {
+  background-color: #0a6b58;
+  border-color: #0a6b58;
+}
+
+/* Error message */
+.profile-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-4);
+  border: 1px solid #fca5a5;
+}
+
+/* Submit button — full width */
+.profile-submit-btn {
+  width: 100%;
+  margin-top: var(--spacing-4);
+  min-height: 56px;
+  font-size: var(--font-size-lg);
+  border-radius: var(--radius-lg);
+  background-color: #0d7c66;
+}
+
+.profile-submit-btn:hover {
+  background-color: #0a6b58;
+}
+
+.profile-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Privacy footer text */
+.profile-privacy {
+  margin-top: var(--spacing-6);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

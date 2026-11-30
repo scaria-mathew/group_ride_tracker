@@ -11,10 +11,20 @@ export function useSocket(serverUrl = window.location.origin) {
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
+    // Read saved user token so the server can authenticate this socket
+    let token = null;
+    try {
+      const saved = localStorage.getItem('grt_user');
+      if (saved) token = JSON.parse(saved).token;
+    } catch {
+      // ignore parse errors
+    }
+
     // In dev mode with Vite proxy, connecting to origin will be proxied to server
     const socket = io(serverUrl, {
       transports: ['websocket', 'polling'],
-      autoConnect: true
+      autoConnect: true,
+      auth: { token }
     });
 
     socketRef.current = socket;

@@ -6,10 +6,10 @@ A web application designed for motorcycle riders and road vehicles traveling in 
 
 ---
 
-## Current Status: Milestone 1 (M1 Prototype) Complete
+## Current Status: Milestone 2 (M2 Groups and Roles) Complete
 
 - [x] **M1 Prototype:** Express backend with Socket.IO, MongoDB connected via Mongoose, Leaflet map with OpenStreetMap tiles, live GPS location sharing (`useGeolocation`), simulated movement testing mode, and real-time multi-client updates.
-- [ ] **M2 Groups and Roles:** Name & vehicle profile, create/join via 6-character code, leader approvals/removals, ride start/end, server-enforced permissions.
+- [x] **M2 Groups and Roles:** Profile creation (Bike / Car) with token auth, group creation with random 6-character code, rate-limited join requests with waiting-for-approval screen, leader-only approve/reject/remove, leave group, ride start/end, GPS sharing consent screen, last-known position seeding on join, and server-enforced permission checks.
 - [ ] **M3 Alerts, History & SOS:** Stopped and fallen-behind alerts, route saving, press-and-hold SOS alert flow.
 - [ ] **M4 Quick Messages & Deployment:** One-tap glanceable messages, CSV performance export, production hosting on Render/Railway.
 
@@ -137,7 +137,7 @@ To test with real phone GPS during development on Windows:
 
 ## Running Automated Tests
 
-To run the end-to-end integration test (tests health check, Socket.IO handshake, room join, and live location broadcast):
+To run the Milestone 1 and Milestone 2 integration & permission tests:
 ```powershell
 npm test
 ```

@@ -9,6 +9,10 @@ import { fileURLToPath } from 'url';
 import { config } from './config.js';
 import { connectDB } from './db.js';
 import { registerLocationHandlers } from './sockets/locationHandler.js';
+import usersRouter from './routes/users.js';
+import groupsRouter from './routes/groups.js';
+import membersRouter from './routes/members.js';
+import ridesRouter from './routes/rides.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +41,12 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// --- REST API Routes (M2) ---
+app.use('/api/users', usersRouter);
+app.use('/api/groups', groupsRouter);
+app.use('/api/groups', membersRouter);
+app.use('/api', ridesRouter);
+
 // Production: serve built frontend from client/dist
 if (config.nodeEnv === 'production') {
   const clientDistPath = path.join(__dirname, '../client/dist');
@@ -55,6 +65,9 @@ const io = new SocketIOServer(server, {
     credentials: true
   }
 });
+
+// Share io instance with Express routes so REST endpoints can emit socket events
+app.set('io', io);
 
 // Register socket handlers
 registerLocationHandlers(io);

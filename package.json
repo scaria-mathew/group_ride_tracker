@@ -9,7 +9,7 @@
     "server": "node server/index.js",
     "client": "npm run dev --prefix client",
     "build": "npm run build --prefix client",
-    "test": "node server/test-m1.js"
+    "test": "node server/test-m1.js && node server/test-m2.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
