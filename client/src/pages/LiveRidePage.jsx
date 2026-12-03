@@ -3,9 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
+import { useWakeLock } from '../hooks/useWakeLock.js';
 import { getGroup, endRide, approveMember, removeMember } from '../api.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
+import AlertBanner from '../components/AlertBanner.jsx';
+import MembersModal from '../components/MembersModal.jsx';
 import './LiveRidePage.css';
 
 /**
@@ -23,9 +26,11 @@ function formatLastSeen(timestampMs) {
 /**
  * LiveRidePage: Active ride real-time tracking map.
  * - Shows ConsentScreen before enabling GPS sharing.
- * - Joins the group Socket.IO room (which seeds last-known positions).
- * - Leader sees an "End ride" button.
- * - Listens for ride:ended and member:removed events.
+ * - Idle = member deliberately stopped sharing (emits 'location:stop' -> 'member:idle').
+ * - Stale = member was sharing but has had no update for STALE_SECONDS (greyed marker + "Last seen X ago").
+ * - Simulator supports distance offset from leader (meters) + speed (m/s), plus
+ *   separate "Stop Sharing (Idle)" vs "Simulate Signal Loss" (leads to Stale).
+ * - "Members" button opens MembersModal over the running map.
  */
 export default function LiveRidePage() {
   const { groupId } = useParams();
@@ -35,17 +40,26 @@ export default function LiveRidePage() {
 
   const [group, setGroup] = useState(null);
   const [membership, setMembership] = useState(null);
+  const [approvedMembers, setApprovedMembers] = useState([]);
   const [activeRide, setActiveRide] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
+  const [activeAlerts, setActiveAlerts] = useState([]);
   const [showConsent, setShowConsent] = useState(true);
+  const [showMembersModal, setShowMembersModal] = useState(false);
+
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
+  const [simOffsetMeters, setSimOffsetMeters] = useState(0);
+  const [simSpeedMps, setSimSpeedMps] = useState(8.5);
   const [membersMap, setMembersMap] = useState({});
-  const [tick, setTick] = useState(0); // forces last-seen timer refresh every 5s
+  const [tick, setTick] = useState(0);
 
   const userId = user._id;
   const displayName = user.displayName;
   const vehicleType = user.vehicleType || 'bike';
+
+  // Keep screen awake while sharing GPS or simulating during an active ride
+  const { notice: wakeLockNotice } = useWakeLock(isSharingLocation || isSimulating);
 
   // Refresh "last seen" labels every 5 seconds
   useEffect(() => {
@@ -53,27 +67,30 @@ export default function LiveRidePage() {
     return () => clearInterval(timer);
   }, []);
 
-  // Load group and verify active ride exists
-  useEffect(() => {
-    getGroup(groupId)
-      .then((data) => {
-        if (data.membership?.status === 'pending') {
-          navigate(`/waiting/${groupId}`, { replace: true });
-          return;
-        }
-        if (!data.activeRide) {
-          navigate(`/lobby/${groupId}`, { replace: true });
-          return;
-        }
-        setGroup(data.group);
-        setMembership(data.membership);
-        setActiveRide(data.activeRide);
-        setPendingRequests(data.pendingRequests || []);
-      })
-      .catch(() => {
-        navigate('/groups', { replace: true });
-      });
+  const loadGroupData = useCallback(async () => {
+    try {
+      const data = await getGroup(groupId);
+      if (data.membership?.status === 'pending') {
+        navigate(`/waiting/${groupId}`, { replace: true });
+        return;
+      }
+      if (!data.activeRide) {
+        navigate(`/lobby/${groupId}`, { replace: true });
+        return;
+      }
+      setGroup(data.group);
+      setMembership(data.membership);
+      setApprovedMembers(data.members || []);
+      setActiveRide(data.activeRide);
+      setPendingRequests(data.pendingRequests || []);
+    } catch {
+      navigate('/groups', { replace: true });
+    }
   }, [groupId, navigate]);
+
+  useEffect(() => {
+    loadGroupData();
+  }, [loadGroupData]);
 
   // Join the group's Socket.IO room once connected
   useEffect(() => {
@@ -87,7 +104,7 @@ export default function LiveRidePage() {
     });
   }, [socket, isConnected, groupId, activeRide, userId, displayName, vehicleType]);
 
-  // Listen for real-time location updates, removals, and ride:ended
+  // Listen for real-time location, alerts, idle/stale, approvals, removals, and ride:ended
   useEffect(() => {
     if (!socket) return;
 
@@ -96,15 +113,76 @@ export default function LiveRidePage() {
         ...prev,
         [data.userId]: {
           ...data,
+          isIdle: Boolean(data.isIdle),
+          isStale: false,
           lastSeen: data.receivedAt ? new Date(data.receivedAt).getTime() : Date.now()
         }
       }));
     };
 
+    const handleMemberIdle = (data) => {
+      if (data.groupId !== groupId) return;
+      setMembersMap((prev) => {
+        const existing = prev[data.userId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [data.userId]: {
+            ...existing,
+            isIdle: true,
+            isStale: false,
+            speed: 0
+          }
+        };
+      });
+    };
+
+    const handleMemberStale = (data) => {
+      if (data.groupId !== groupId) return;
+      setMembersMap((prev) => {
+        const existing = prev[data.userId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [data.userId]: {
+            ...existing,
+            isIdle: false,
+            isStale: true
+          }
+        };
+      });
+    };
+
+    const handleAlertNew = (alert) => {
+      if (alert.groupId !== groupId) return;
+      setActiveAlerts((prev) => {
+        const filtered = prev.filter(
+          (a) => a.alertId !== alert.alertId && !(a.userId === alert.userId && a.type === alert.type)
+        );
+        return [...filtered, alert];
+      });
+    };
+
+    const handleAlertCleared = (cleared) => {
+      if (cleared.groupId !== groupId) return;
+      setActiveAlerts((prev) =>
+        prev.filter(
+          (a) => a.alertId !== cleared.alertId && !(a.userId === cleared.userId && a.type === cleared.type)
+        )
+      );
+    };
+
+    const handleMemberApproved = (data) => {
+      if (data.groupId !== groupId) return;
+      loadGroupData();
+    };
+
     const handleMemberRemoved = (data) => {
       if (data.groupId !== groupId) return;
       if (data.userId === userId) {
-        alert('You were removed from this group.');
+        setIsSharingLocation(false);
+        setIsSimulating(false);
+        alert('You were removed from this group by the leader.');
         navigate('/groups', { replace: true });
         return;
       }
@@ -113,6 +191,7 @@ export default function LiveRidePage() {
         delete updated[data.userId];
         return updated;
       });
+      loadGroupData();
     };
 
     const handleRideEnded = (data) => {
@@ -131,17 +210,27 @@ export default function LiveRidePage() {
     };
 
     socket.on('location:update', handleLocationUpdate);
+    socket.on('member:idle', handleMemberIdle);
+    socket.on('member:stale', handleMemberStale);
+    socket.on('alert:new', handleAlertNew);
+    socket.on('alert:cleared', handleAlertCleared);
+    socket.on('member:approved', handleMemberApproved);
     socket.on('member:removed', handleMemberRemoved);
     socket.on('ride:ended', handleRideEnded);
     socket.on('member:request', handleMemberRequest);
 
     return () => {
       socket.off('location:update', handleLocationUpdate);
+      socket.off('member:idle', handleMemberIdle);
+      socket.off('member:stale', handleMemberStale);
+      socket.off('alert:new', handleAlertNew);
+      socket.off('alert:cleared', handleAlertCleared);
+      socket.off('member:approved', handleMemberApproved);
       socket.off('member:removed', handleMemberRemoved);
       socket.off('ride:ended', handleRideEnded);
       socket.off('member:request', handleMemberRequest);
     };
-  }, [socket, groupId, userId, navigate]);
+  }, [socket, groupId, userId, navigate, loadGroupData]);
 
   const handleLocationEmit = useCallback((pos) => {
     if (!socket || !activeRide) return;
@@ -165,11 +254,42 @@ export default function LiveRidePage() {
         lat: pos.lat,
         lng: pos.lng,
         speed: pos.speed,
+        isIdle: false,
+        isStale: false,
         receivedAt: new Date().toISOString(),
         lastSeen: Date.now()
       }
     }));
   }, [socket, activeRide, userId, displayName, vehicleType]);
+
+  // Deliberately stop sharing -> emit location:stop so others see "Idle" (not Stale)
+  const stopSharingAsIdle = useCallback(() => {
+    setIsSharingLocation(false);
+    setIsSimulating(false);
+    if (socket) {
+      socket.emit('location:stop');
+    }
+    setMembersMap((prev) => {
+      const existing = prev[userId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [userId]: {
+          ...existing,
+          isIdle: true,
+          isStale: false,
+          speed: 0
+        }
+      };
+    });
+  }, [socket, userId]);
+
+  // Simulate signal loss -> stop emitting updates WITHOUT sending location:stop
+  // so the server marks this member Stale after STALE_SECONDS
+  const simulateSignalLoss = useCallback(() => {
+    setIsSharingLocation(false);
+    setIsSimulating(false);
+  }, []);
 
   const { currentPosition, error: geoError } = useGeolocation({
     enabled: isSharingLocation && !isSimulating,
@@ -177,35 +297,62 @@ export default function LiveRidePage() {
     intervalMs: 4000
   });
 
-  // Simulation mode for desktop / stationary testing
+  // Simulation mode with distance offset from leader (m) and speed (m/s)
   const simIntervalRef = useRef(null);
+  const simParamsRef = useRef({ offsetMeters: 0, speedMps: 8.5 });
+  useEffect(() => {
+    simParamsRef.current = {
+      offsetMeters: Number(simOffsetMeters) || 0,
+      speedMps: Math.max(0, Number(simSpeedMps) || 0)
+    };
+  }, [simOffsetMeters, simSpeedMps]);
+
   useEffect(() => {
     if (!isSimulating) {
       if (simIntervalRef.current) clearInterval(simIntervalRef.current);
       return;
     }
 
-    let simLat = currentPosition?.lat || 12.9750;
-    let simLng = currentPosition?.lng || 77.6090;
+    const baseLat = currentPosition?.lat || 12.9750;
+    const baseLng = currentPosition?.lng || 77.6090;
+    let stepCount = 0;
 
-    simIntervalRef.current = setInterval(() => {
-      simLat += 0.00018 + (Math.random() - 0.5) * 0.00005;
-      simLng += 0.00012 + (Math.random() - 0.5) * 0.00005;
+    const emitSimulatedPoint = () => {
+      const { offsetMeters, speedMps } = simParamsRef.current;
+
+      // Use leader's current position as reference if available and not self
+      const leaderMember = group?.leaderId && group.leaderId !== userId
+        ? membersMap[group.leaderId]
+        : null;
+      const refLat = leaderMember?.lat ?? baseLat;
+      const refLng = leaderMember?.lng ?? baseLng;
+
+      // 1 degree latitude ~= 111,320 meters
+      const offsetLatDeg = offsetMeters / 111320;
+      // Slight movement along route if speed > 0 and no fixed offset override
+      const driftDeg = speedMps > 0 && offsetMeters === 0 ? (stepCount * speedMps * 4) / 111320 : 0;
+      stepCount += 1;
 
       handleLocationEmit({
-        lat: simLat,
-        lng: simLng,
+        lat: refLat - offsetLatDeg + driftDeg,
+        lng: refLng,
         accuracy: 8,
-        speed: 8.5,
-        heading: 45,
+        speed: speedMps,
+        heading: 0,
         sentAt: new Date().toISOString()
       });
-    }, 4000);
+    };
+
+    // Emit immediately on start, then every 4 seconds
+    emitSimulatedPoint();
+    simIntervalRef.current = setInterval(emitSimulatedPoint, 4000);
 
     return () => {
       if (simIntervalRef.current) clearInterval(simIntervalRef.current);
     };
-  }, [isSimulating, handleLocationEmit, currentPosition]);
+  // Note: intentionally omit membersMap from deps so interval doesn't reset every 4s
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSimulating, handleLocationEmit, currentPosition, group?.leaderId, userId]);
 
   const handleEndRide = async () => {
     if (!activeRide) return;
@@ -218,10 +365,21 @@ export default function LiveRidePage() {
     }
   };
 
+  const handleRemoveMemberMidRide = async (targetUserId, name) => {
+    if (!window.confirm(`Remove ${name} from the group and disconnect them from this ride?`)) return;
+    try {
+      await removeMember(groupId, targetUserId);
+      await loadGroupData();
+    } catch (err) {
+      alert(err.message || 'Failed to remove member');
+    }
+  };
+
   const handleApproveRequest = async (targetUserId) => {
     try {
       await approveMember(groupId, targetUserId);
       setPendingRequests((prev) => prev.filter((r) => r.userId !== targetUserId));
+      await loadGroupData();
     } catch (err) {
       alert(err.message || 'Failed to approve member');
     }
@@ -242,7 +400,6 @@ export default function LiveRidePage() {
 
   return (
     <div className="prototype-container" data-tick={tick}>
-      {/* Consent screen before sharing GPS */}
       {showConsent && group && (
         <ConsentScreen
           groupName={group.name}
@@ -252,8 +409,20 @@ export default function LiveRidePage() {
           }}
           onViewOnly={() => {
             setShowConsent(false);
-            setIsSharingLocation(false);
+            stopSharingAsIdle();
           }}
+        />
+      )}
+
+      {showMembersModal && (
+        <MembersModal
+          group={group}
+          members={approvedMembers}
+          currentUserId={userId}
+          isLeader={isLeader}
+          onClose={() => setShowMembersModal(false)}
+          onRemoveMember={handleRemoveMemberMidRide}
+          onEndRide={handleEndRide}
         />
       )}
 
@@ -279,6 +448,14 @@ export default function LiveRidePage() {
             </span>
           )}
 
+          <button
+            type="button"
+            className="btn btn-secondary members-header-btn"
+            onClick={() => setShowMembersModal(true)}
+          >
+            👥 Members ({approvedMembers.length})
+          </button>
+
           {isLeader && (
             <button
               type="button"
@@ -299,26 +476,68 @@ export default function LiveRidePage() {
               <button
                 className={`btn ${isSharingLocation ? 'btn-danger' : 'btn-success'}`}
                 onClick={() => {
-                  if (isSimulating) setIsSimulating(false);
-                  setIsSharingLocation(!isSharingLocation);
+                  if (isSharingLocation) {
+                    stopSharingAsIdle();
+                  } else {
+                    setIsSimulating(false);
+                    setIsSharingLocation(true);
+                  }
                 }}
               >
                 {isSharingLocation ? '⏹️ Stop GPS Sharing' : '📍 Share Real GPS'}
               </button>
 
-              <button
-                className={`btn ${isSimulating ? 'btn-danger' : 'btn-secondary'}`}
-                onClick={() => {
-                  if (isSharingLocation) setIsSharingLocation(false);
-                  setIsSimulating(!isSimulating);
-                }}
-              >
-                {isSimulating ? '⏹️ Stop Simulation' : '🧪 Simulate Movement'}
-              </button>
+              {!isSimulating ? (
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setIsSharingLocation(false);
+                    setIsSimulating(true);
+                  }}
+                >
+                  🧪 Simulate Movement
+                </button>
+              ) : (
+                <>
+                  <button className="btn btn-danger" onClick={stopSharingAsIdle}>
+                    ⏹️ Stop Sharing (Idle)
+                  </button>
+                  <button className="btn btn-secondary" onClick={simulateSignalLoss}>
+                    📵 Simulate Signal Loss
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Simulator test parameters (distance offset from leader + speed) */}
+            <div className="sim-params-row">
+              <label className="sim-param">
+                <span>Offset from leader (m):</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={simOffsetMeters}
+                  onChange={(e) => setSimOffsetMeters(e.target.value)}
+                />
+              </label>
+              <label className="sim-param">
+                <span>Speed (m/s):</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={simSpeedMps}
+                  onChange={(e) => setSimSpeedMps(e.target.value)}
+                />
+              </label>
             </div>
 
             {geoError && <div className="error-banner">⚠️ {geoError}</div>}
+            {wakeLockNotice && <div className="wakelock-notice">ℹ️ {wakeLockNotice}</div>}
           </div>
+
+          <AlertBanner alerts={activeAlerts} />
 
           {/* Leader-only: real-time join request popup banner during an active ride */}
           {isLeader && pendingRequests.length > 0 && (
@@ -372,19 +591,27 @@ export default function LiveRidePage() {
                 Waiting for GPS coordinates…
               </span>
             ) : (
-              memberList.map((m) => (
-                <div key={m.userId} className="member-chip">
-                  <span className="member-chip-icon">
-                    {m.vehicleType === 'car' ? '🚗' : '🏍️'}
-                  </span>
-                  <span className="member-chip-name">
-                    {m.displayName} {m.userId === userId && '(You)'}
-                  </span>
-                  <span style={{ color: 'var(--color-text-muted)' }}>
-                    {m.speed ? `${(m.speed * 3.6).toFixed(0)} km/h` : 'idle'} &bull; {formatLastSeen(m.lastSeen)}
-                  </span>
-                </div>
-              ))
+              memberList.map((m) => {
+                const isIdle = Boolean(m.isIdle);
+                const isStale = !isIdle && (Boolean(m.isStale) || (m.lastSeen && Date.now() - m.lastSeen > 30000));
+                return (
+                  <div key={m.userId} className={`member-chip ${isStale ? 'member-chip-stale' : ''}`}>
+                    <span className="member-chip-icon">
+                      {m.vehicleType === 'car' ? '🚗' : '🏍️'}
+                    </span>
+                    <span className="member-chip-name">
+                      {m.displayName} {m.userId === userId && '(You)'}
+                    </span>
+                    <span style={{ color: 'var(--color-text-muted)' }}>
+                      {isIdle
+                        ? 'Idle (not sharing)'
+                        : isStale
+                          ? `Last seen ${formatLastSeen(m.lastSeen)}`
+                          : `${m.speed ? `${(m.speed * 3.6).toFixed(0)} km/h` : '0 km/h'} • ${formatLastSeen(m.lastSeen)}`}
+                    </span>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

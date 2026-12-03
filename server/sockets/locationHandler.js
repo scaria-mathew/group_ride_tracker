@@ -3,6 +3,7 @@ import { LocationPoint } from '../models/LocationPoint.js';
 import { User } from '../models/User.js';
 import { GroupMember } from '../models/GroupMember.js';
 import { Ride } from '../models/Ride.js';
+import { recordLocation, startAlertTimer, markMemberIdle } from '../services/alertEngine.js';
 
 /**
  * In-memory cache of last-known positions per roomId -> Map<userId, locationPayload>.
@@ -22,28 +23,32 @@ const MIN_UPDATE_INTERVAL_MS = 1500;
  * so members only receive location data for their own group/ride.
  */
 export function registerLocationHandlers(io) {
-  io.on('connection', async (socket) => {
+  // Start the server-side alert evaluation timer (every 5s)
+  startAlertTimer(io);
+
+  io.on('connection', (socket) => {
     console.log(`[Socket] Client connected: ${socket.id}`);
 
-    // If the client sent an auth token in handshake, resolve user and join their personal room
+    // Resolve auth token in a promise so socket event listeners are registered synchronously
     const token = socket.handshake.auth?.token;
-    if (token && typeof token === 'string') {
-      try {
-        const user = await User.findOne({ token });
-        if (user) {
-          socket.data.authUserId = user._id.toString();
-          socket.data.displayName = user.displayName;
-          socket.data.vehicleType = user.vehicleType;
-          // Personal room allows server to notify pending users when approved/removed
-          socket.join(`user:${user._id.toString()}`);
-        }
-      } catch (err) {
-        console.error('[Socket] Auth lookup error:', err.message);
-      }
-    }
+    const authPromise = (token && typeof token === 'string')
+      ? User.findOne({ token })
+          .then((user) => {
+            if (user) {
+              socket.data.authUserId = user._id.toString();
+              socket.data.displayName = user.displayName;
+              socket.data.vehicleType = user.vehicleType;
+              socket.join(`user:${user._id.toString()}`);
+            }
+          })
+          .catch((err) => {
+            console.error('[Socket] Auth lookup error:', err.message);
+          })
+      : Promise.resolve();
 
     // Join a tracking room (groupId or prototype-room)
     socket.on('room:join', async (data) => {
+      await authPromise;
       const { roomId = 'prototype-room', userId, displayName = 'Anonymous', vehicleType = 'bike' } = data || {};
       const resolvedUserId = socket.data.authUserId || userId || socket.id;
 
@@ -174,6 +179,7 @@ export function registerLocationHandlers(io) {
           accuracy: accuracy ?? null,
           speed: speed ?? null,
           heading: heading ?? null,
+          isIdle: false,
           sentAt: sentAt || receivedAt,
           receivedAt
         };
@@ -186,6 +192,20 @@ export function registerLocationHandlers(io) {
 
         // Broadcast to all clients in the room
         io.to(roomId).emit('location:update', locationPayload);
+
+        // Feed into alerts engine if this is an active group ride
+        if (socket.data.isGroupRoom && resolvedRideId) {
+          recordLocation({
+            groupId: roomId,
+            rideId: resolvedRideId,
+            userId,
+            displayName: locationPayload.displayName,
+            lat,
+            lng,
+            speed,
+            receivedAt
+          });
+        }
 
         // If active rideId is available, persist to MongoDB
         if (resolvedRideId && mongoose.Types.ObjectId.isValid(resolvedRideId) && mongoose.Types.ObjectId.isValid(userId)) {
@@ -208,6 +228,29 @@ export function registerLocationHandlers(io) {
       } catch (err) {
         console.error('[Socket] Error processing location:update:', err.message);
       }
+    });
+
+    // Handle deliberate stop-sharing ("Idle" state, distinct from signal loss / "Stale")
+    socket.on('location:stop', async () => {
+      const roomId = socket.data.roomId;
+      const userId = socket.data.userId;
+      if (!roomId || !userId) return;
+
+      if (socket.data.isGroupRoom) {
+        await markMemberIdle(roomId, userId, io);
+      }
+
+      const cached = lastKnownByRoom.get(roomId)?.get(userId);
+      if (cached) {
+        cached.isIdle = true;
+        cached.speed = 0;
+      }
+
+      io.to(roomId).emit('member:idle', {
+        groupId: roomId,
+        userId,
+        displayName: socket.data.displayName || 'Rider'
+      });
     });
 
     // Handle client disconnect

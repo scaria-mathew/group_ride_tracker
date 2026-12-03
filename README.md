@@ -142,6 +142,67 @@ To run the Milestone 1 and Milestone 2 integration & permission tests:
 npm test
 ```
 
+To run the Milestone 3 AlertEngine tests (1500 m Fell Behind, Stopped, Stale, and recovery):
+```powershell
+node server/test-m3-alerts.js
+```
+
+### Overriding Alert Thresholds for Testing
+All alert thresholds in `server/config.js` can be overridden via environment variables so you can test Stopped and Fell Behind in seconds:
+```powershell
+# PowerShell example:
+$env:FELL_BEHIND_DISTANCE_M='50'; $env:FELL_BEHIND_SECONDS='10'; $env:STOPPED_SECONDS='20'; npm run server
+```
+```bash
+# Bash / Linux / macOS example:
+FELL_BEHIND_DISTANCE_M=50 FELL_BEHIND_SECONDS=10 STOPPED_SECONDS=20 npm run server
+```
+The active thresholds are logged once at server startup.
+
+---
+
+## Screen Wake Lock Limitation
+- During an active ride, `useWakeLock` requests the **Screen Wake Lock API** (`navigator.wakeLock`) and automatically re-acquires it when you return to the browser tab.
+- **Limitation:** Wake Lock only works over **HTTPS** (or `localhost`) and is not supported on all mobile browsers (e.g., older iOS Safari versions). If unsupported or blocked, the app continues tracking normally and displays a small non-blocking notice.
+
+---
+
+## Deploying for Testing (Render or Railway)
+
+In production, Express serves the built React app (`client/dist`) and handles Socket.IO on the same domain, so you only need to deploy **one service**.
+
+### Step 1: Prepare MongoDB Atlas
+1. Create a free **M0** cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
+2. Add a database user and allow network access (`0.0.0.0/0` if required by your host, or restrict to your host's outbound IP range where practical).
+3. Copy your `MONGODB_URI` connection string.
+4. **Security note:** Use a strong, unique database user password, restrict the Atlas network access list where practical, and **never commit** your `.env` file or real connection string to Git.
+
+### Step 2: Deploy on Render (Web Service) or Railway
+1. Push your repository to GitHub.
+2. Create a new **Web Service** (Render) or **Project from GitHub** (Railway).
+3. Set the **Build Command**:
+   ```bash
+   npm install && npm install --prefix client && npm run build
+   ```
+4. Set the **Start Command**:
+   ```bash
+   npm start
+   ```
+5. Set the **Required Environment Variables** in your host's dashboard:
+   - `NODE_ENV` = `production`
+   - `MONGODB_URI` = `<your MongoDB Atlas connection string>`
+   - `PORT` *(automatically provided by Render/Railway)*
+
+   **Optional Environment Variables:**
+   - `CORS_ORIGIN` / `CLIENT_URL`: only needed if hosting the React client on a different domain. When Express serves `client/dist` from the same origin, leaving these unset uses same-origin defaults automatically.
+   - `VITE_API_URL`: only needed if building the client for a separate backend host (defaults to `/api` and `window.location.origin`).
+   - `FELL_BEHIND_DISTANCE_M`, `FELL_BEHIND_SECONDS`, `STOPPED_SPEED_MS`, `STOPPED_SECONDS`, `STALE_SECONDS`: optional alert threshold overrides for testing.
+
+### Important Hosting Notes
+- **HTTPS is automatic:** Both Render and Railway give you an `https://...` URL, which is **required** for real phone GPS (`navigator.geolocation`) and **Screen Wake Lock** to work.
+- **Free tier sleep:** Render's free tier spins down after ~15 minutes of inactivity, so the first request after a pause may take 30–50 seconds to wake up.
+- **Single instance:** Keep the service at 1 instance so the in-memory alert timer runs once per ride.
+
 ---
 
 ## Tech Stack & Architecture

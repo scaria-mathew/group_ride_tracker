@@ -8,7 +8,7 @@ import './Map.css';
  * Creates custom Leaflet divIcon with vehicle-specific icons and name labels.
  * Viva note: divIcon avoids broken asset URLs and renders responsive SVGs with badges.
  */
-function createVehicleIcon(member, isSelf = false) {
+function createVehicleIcon(member, isSelf = false, isStale = false, isIdle = false) {
   const isBike = member.vehicleType === 'bike';
   const isCar = member.vehicleType === 'car';
   const vehicleClass = isBike ? 'marker-bike' : isCar ? 'marker-car' : 'marker-passenger';
@@ -18,9 +18,11 @@ function createVehicleIcon(member, isSelf = false) {
     ? `<svg class="marker-icon-svg" viewBox="0 0 24 24"><path d="M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm14-8.5c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zM10.8 10.5l2.4-3.8c.4-.6 1-1 1.8-1h4v2h-3.4l-1.6 2.6 1.8 1.8c.4.4.9.6 1.4.6h3.6v2h-3.6c-.9 0-1.8-.4-2.4-1l-1.7-1.7-1.9 3.2H8.8l2-4.2z"/></svg>`
     : `<svg class="marker-icon-svg" viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>`;
 
+  const statusSuffix = isIdle ? ' • idle' : isStale ? ' • stale' : '';
+
   const html = `
-    <div class="custom-marker ${isSelf ? 'marker-self' : ''}">
-      <div class="marker-label">${member.displayName || 'Rider'}${isSelf ? ' (You)' : ''}</div>
+    <div class="custom-marker ${isSelf ? 'marker-self' : ''} ${isStale ? 'marker-stale' : ''}">
+      <div class="marker-label">${member.displayName || 'Rider'}${isSelf ? ' (You)' : ''}${statusSuffix}</div>
       <div class="marker-icon-wrapper ${vehicleClass}">
         ${iconSvg}
       </div>
@@ -78,12 +80,14 @@ export function Map({ members = [], currentUserId, selfPosition }) {
         {members.map((member) => {
           if (!member.lat || !member.lng) return null;
           const isSelf = member.userId === currentUserId;
+          const isIdle = Boolean(member.isIdle);
+          const isStale = !isIdle && (Boolean(member.isStale) || (member.lastSeen && Date.now() - member.lastSeen > 30000));
 
           return (
             <Marker
               key={member.userId}
               position={[member.lat, member.lng]}
-              icon={createVehicleIcon(member, isSelf)}
+              icon={createVehicleIcon(member, isSelf, isStale, isIdle)}
             >
               <Popup>
                 <div style={{ fontSize: '13px' }}>

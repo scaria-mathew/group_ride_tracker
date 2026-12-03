@@ -1,0 +1,28 @@
+.alert-banner-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  pointer-events: auto;
+}
+
+.alert-banner-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.alert-banner-icon {
+  flex-shrink: 0;
+}
+
+.alert-banner-text {
+  line-height: 1.3;
+}

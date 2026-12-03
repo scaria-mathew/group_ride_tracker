@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Ride } from '../models/Ride.js';
 import { auth } from '../middleware/auth.js';
 import { assertLeader } from '../services/permissions.js';
+import { clearGroupState } from '../services/alertEngine.js';
 
 const router = Router();
 
@@ -98,6 +99,9 @@ router.post('/rides/:id/end', auth, async (req, res) => {
     ride.status = 'ended';
     ride.endedAt = new Date();
     await ride.save();
+
+    // Clear in-memory alert state for this group
+    clearGroupState(ride.groupId.toString());
 
     console.log(`[Rides] Ride ${ride._id} ended by ${req.user.displayName}`);
 

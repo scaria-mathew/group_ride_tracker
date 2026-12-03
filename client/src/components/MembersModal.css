@@ -1,0 +1,106 @@
+.members-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background-color: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.members-modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82vh;
+  overflow-y: auto;
+  background-color: var(--color-surface);
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  padding: var(--spacing-5);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 640px) {
+  .members-modal-backdrop {
+    align-items: center;
+  }
+  .members-modal-sheet {
+    border-radius: var(--radius-lg);
+  }
+}
+
+.members-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-4);
+}
+
+.members-modal-header h2 {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+  margin-top: 4px;
+}
+
+.ride-progress-pill {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  background-color: #dcfce7;
+  color: #166534;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+}
+
+.members-modal-close {
+  background: var(--color-surface-dim);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.members-modal-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3) var(--spacing-4);
+  margin-bottom: var(--spacing-4);
+}
+
+.members-modal-list h3 {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  margin-bottom: var(--spacing-2);
+}
+
+.members-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.members-modal-row:last-child {
+  border-bottom: none;
+}
+
+.members-modal-footer {
+  margin-top: var(--spacing-5);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.members-end-btn {
+  width: 100%;
+}

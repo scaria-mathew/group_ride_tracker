@@ -6,7 +6,9 @@ import { io } from 'socket.io-client';
  * React 18 strict mode may mount components twice in development;
  * this hook ensures clean connection and disconnection without leaks.
  */
-export function useSocket(serverUrl = window.location.origin) {
+const DEFAULT_SOCKET_URL = import.meta.env.VITE_API_URL || window.location.origin;
+
+export function useSocket(serverUrl = DEFAULT_SOCKET_URL) {
   const socketRef = useRef(null);
   const [isConnected, setIsConnected] = useState(false);
 

@@ -4,6 +4,7 @@ import { GroupMember } from '../models/GroupMember.js';
 import { User } from '../models/User.js';
 import { auth } from '../middleware/auth.js';
 import { assertLeader } from '../services/permissions.js';
+import { markMemberIdle } from '../services/alertEngine.js';
 
 const router = Router();
 
@@ -88,6 +89,8 @@ router.delete('/:id/members/me', auth, async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
+      await markMemberIdle(groupId, req.user._id.toString(), io);
+      io.in(`user:${req.user._id.toString()}`).socketsLeave(groupId);
       io.to(groupId).emit('member:removed', {
         groupId,
         userId: req.user._id.toString(),
@@ -137,9 +140,12 @@ router.delete('/:id/members/:userId', auth, async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
+      await markMemberIdle(groupId, targetUserId, io);
       const payload = { groupId, userId: targetUserId, reason: 'removed' };
       io.to(`user:${targetUserId}`).emit('member:removed', payload);
       io.to(groupId).emit('member:removed', payload);
+      // Immediately evict removed user's sockets from the live group room
+      io.in(`user:${targetUserId}`).socketsLeave(groupId);
     }
 
     res.json({ message: 'Member removed', userId: targetUserId });
