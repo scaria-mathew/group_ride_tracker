@@ -62,7 +62,8 @@ export function registerSosHandlers(io, socket, lastKnownByRoom) {
       });
 
       if (existing) {
-        io.to(roomId).emit('sos:new', {
+        // Do NOT re-broadcast sos:new to the whole room; only sync the requesting socket
+        socket.emit('sos:new', {
           alertId: existing._id.toString(),
           groupId: roomId,
           rideId: activeRide._id.toString(),

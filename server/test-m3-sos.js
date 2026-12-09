@@ -73,13 +73,22 @@ async function runTests() {
   // Start ride
   const ride = (await requestJSON('POST', `/api/groups/${group._id}/rides/start`, null, leader.token)).body.ride;
 
-  // 2. Sender triggers SOS -> all members receive sos:new
+  // 2. Sender triggers SOS (rapid-tap 3 times) -> other phones receive sos:new only ONCE
+  let sosNewCount = 0;
   let receivedSos = null;
-  leaderSocket.once('sos:new', (s) => { receivedSos = s; });
+  const countListener = (s) => {
+    sosNewCount += 1;
+    receivedSos = s;
+  };
+  leaderSocket.on('sos:new', countListener);
+  senderSocket.emit('sos:trigger', { lat: 10.0123, lng: 76.0456 });
+  senderSocket.emit('sos:trigger', { lat: 10.0123, lng: 76.0456 });
   senderSocket.emit('sos:trigger', { lat: 10.0123, lng: 76.0456 });
   await wait(400);
+  leaderSocket.off('sos:new', countListener);
+  console.assert(sosNewCount === 1, `Expected sos:new once on rapid-tap, got ${sosNewCount}`);
   console.assert(receivedSos && receivedSos.userId === sender._id && receivedSos.lat === 10.0123, 'Leader did not receive sos:new');
-  console.log('✓ 2. sos:trigger broadcast sos:new with sender location');
+  console.log('✓ 2. sos:trigger rapid-tap broadcast sos:new only once with sender location');
 
   const alertId = receivedSos.alertId;
 
