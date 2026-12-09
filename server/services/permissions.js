@@ -52,3 +52,38 @@ export async function assertApprovedMember(groupId, userId) {
 
   return membership;
 }
+
+/**
+ * Verify that the given user is allowed to resolve/cancel an SOS alert.
+ * Only an approved member who is either the SOS sender OR the group leader is allowed.
+ * Pending or removed users are always rejected.
+ */
+export async function assertSosResolver(groupId, alertDoc, userId) {
+  const membership = await GroupMember.findOne({
+    groupId,
+    userId,
+    status: 'approved'
+  });
+
+  if (!membership) {
+    const err = new Error('Only approved group members can resolve an SOS');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const group = await Group.findById(groupId).select('leaderId');
+  const isSender = alertDoc.userId.toString() === userId.toString();
+  const isLeader = Boolean(group && group.leaderId.toString() === userId.toString());
+
+  if (!isSender && !isLeader) {
+    const err = new Error('Only the SOS sender or group leader can resolve this SOS');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  return {
+    isSender,
+    isLeader,
+    resolution: isSender ? 'cancelled_by_sender' : 'resolved_by_leader'
+  };
+}

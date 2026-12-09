@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import { Alert } from '../models/Alert.js';
-import { Group } from '../models/Group.js';
 import { GroupMember } from '../models/GroupMember.js';
 import { LocationPoint } from '../models/LocationPoint.js';
 import { Ride } from '../models/Ride.js';
+import { assertSosResolver } from '../services/permissions.js';
 
 /**
  * Socket.IO handler for SOS alerts during an active ride.
@@ -189,29 +189,31 @@ export function registerSosHandlers(io, socket, lastKnownByRoom) {
         return;
       }
 
-      const group = await Group.findById(roomId).select('leaderId');
-      const isSender = alertDoc.userId.toString() === userId;
-      const isLeader = group && group.leaderId.toString() === userId;
-
-      if (!isSender && !isLeader) {
-        socket.emit('sos:error', { error: 'Only the SOS sender or group leader can resolve this SOS' });
+      // Server-side permission check via services/permissions.js
+      let resolutionInfo;
+      try {
+        resolutionInfo = await assertSosResolver(roomId, alertDoc, userId);
+      } catch (permErr) {
+        socket.emit('sos:error', { error: permErr.message });
         return;
       }
 
       alertDoc.status = 'resolved';
       alertDoc.details = {
         ...alertDoc.details,
+        resolution: resolutionInfo.resolution,
         resolvedBy: userId,
         resolvedAt: new Date().toISOString()
       };
       alertDoc.markModified('details');
       await alertDoc.save();
 
-      console.log(`[SOS] Resolved ${alertId} by ${socket.data.displayName || userId}`);
+      console.log(`[SOS] ${resolutionInfo.resolution} (${alertId}) by ${socket.data.displayName || userId}`);
 
       io.to(roomId).emit('sos:resolved', {
         alertId: alertDoc._id.toString(),
         groupId: roomId,
+        resolution: resolutionInfo.resolution,
         resolvedBy: userId
       });
     } catch (err) {

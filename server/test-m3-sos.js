@@ -10,6 +10,7 @@ import { server } from './index.js';
 import http from 'http';
 import { config } from './config.js';
 import { Alert } from './models/Alert.js';
+import { assertSosResolver } from './services/permissions.js';
 import { io as ClientIO } from '../client/node_modules/socket.io-client/build/esm/index.js';
 
 function requestJSON(method, path, body = null, token = null) {
@@ -127,13 +128,49 @@ async function runTests() {
   console.assert(Boolean(resolveDenied), 'Expected sos:error when non-sender/non-leader tries to resolve');
   console.log('✓ 4. Third-party member blocked from resolving SOS on server');
 
-  // 5. Leader resolves SOS -> sos:resolved broadcast
+  // 5. Leader resolves SOS -> stored as resolved_by_leader
   let resolvedData = null;
   senderSocket.once('sos:resolved', (d) => { resolvedData = d; });
   leaderSocket.emit('sos:resolve', { alertId });
   await wait(300);
-  console.assert(resolvedData && resolvedData.alertId === alertId, 'Expected sos:resolved broadcast');
-  console.log('✓ 5. Leader resolved SOS and broadcast sos:resolved');
+  console.assert(resolvedData && resolvedData.alertId === alertId && resolvedData.resolution === 'resolved_by_leader', 'Expected resolved_by_leader');
+  const leaderResolvedDoc = await Alert.findById(alertId);
+  console.assert(leaderResolvedDoc.details.resolution === 'resolved_by_leader', 'DB should store resolved_by_leader');
+  console.log('✓ 5. Leader resolved SOS (stored as resolved_by_leader)');
+
+  // 6. Sender cancels their own SOS -> stored as cancelled_by_sender
+  let secondSos = null;
+  leaderSocket.once('sos:new', (s) => { secondSos = s; });
+  // Wait out the 5s SOS rate limit if needed? Use a fresh sender or wait 5.1s?
+  // Actually let's wait 5.1s so the same sender triggers a fresh SOS and cancels it themselves
+  await wait(5100);
+  senderSocket.emit('sos:trigger', { lat: 10.02, lng: 76.05 });
+  await wait(400);
+  console.assert(secondSos && secondSos.alertId, 'Expected second SOS to trigger');
+
+  let cancelData = null;
+  leaderSocket.once('sos:resolved', (d) => { cancelData = d; });
+  senderSocket.emit('sos:resolve', { alertId: secondSos.alertId });
+  await wait(300);
+  console.assert(cancelData && cancelData.resolution === 'cancelled_by_sender', 'Expected cancelled_by_sender');
+  const senderCancelledDoc = await Alert.findById(secondSos.alertId);
+  console.assert(senderCancelledDoc.details.resolution === 'cancelled_by_sender', 'DB should store cancelled_by_sender');
+  console.log('✓ 6. Sender cancelled own SOS (stored as cancelled_by_sender)');
+
+  // 7. Unit tests for assertSosResolver (sender, leader, normal member, pending user)
+  const senderPerm = await assertSosResolver(group._id, senderCancelledDoc, sender._id);
+  console.assert(senderPerm.resolution === 'cancelled_by_sender', 'Sender should be allowed');
+  const leaderPerm = await assertSosResolver(group._id, senderCancelledDoc, leader._id);
+  console.assert(leaderPerm.resolution === 'resolved_by_leader', 'Leader should be allowed');
+
+  let memberRejected = false;
+  try { await assertSosResolver(group._id, senderCancelledDoc, bystander._id); } catch { memberRejected = true; }
+  console.assert(memberRejected, 'Normal member should be rejected by assertSosResolver');
+
+  let pendingRejected = false;
+  try { await assertSosResolver(group._id, senderCancelledDoc, pendingUser._id); } catch { pendingRejected = true; }
+  console.assert(pendingRejected, 'Pending user should be rejected by assertSosResolver');
+  console.log('✓ 7. assertSosResolver unit tests passed (sender, leader, normal member, pending user)');
 
   await requestJSON('POST', `/api/rides/${ride._id}/end`, null, leader.token);
   leaderSocket.disconnect();
