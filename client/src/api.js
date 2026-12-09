@@ -212,3 +212,32 @@ export async function endRide(rideId) {
   }
   return res.json();
 }
+
+/**
+ * GET /api/groups/:id/rides — list rides for a group (newest first)
+ */
+export async function getGroupRides(groupId) {
+  const res = await fetch(`${API_BASE}/groups/${groupId}/rides`, {
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to load ride history');
+  }
+  return res.json();
+}
+
+/**
+ * GET /api/rides/:id/points — get saved route points and per-member stats
+ */
+export async function getRidePoints(rideId, userId = null) {
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+  const res = await fetch(`${API_BASE}/rides/${rideId}/points${query}`, {
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to load ride route');
+  }
+  return res.json();
+}

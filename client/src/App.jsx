@@ -7,6 +7,7 @@ import GroupSetupPage from './pages/GroupSetupPage.jsx';
 import WaitingApprovalPage from './pages/WaitingApprovalPage.jsx';
 import LobbyPage from './pages/LobbyPage.jsx';
 import LiveRidePage from './pages/LiveRidePage.jsx';
+import HistoryPage from './pages/HistoryPage.jsx';
 import './theme.css';
 import './App.css';
 
@@ -49,6 +50,11 @@ export function App() {
       <Route
         path="/ride/:groupId"
         element={user ? <LiveRidePage /> : <Navigate to="/profile" replace />}
+      />
+
+      <Route
+        path="/history/:groupId"
+        element={user ? <HistoryPage /> : <Navigate to="/profile" replace />}
       />
 
       <Route

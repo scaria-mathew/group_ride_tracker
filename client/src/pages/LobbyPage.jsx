@@ -355,6 +355,14 @@ export default function LobbyPage() {
 
           <button
             type="button"
+            className="btn btn-teal-outline lobby-history-btn"
+            onClick={() => navigate(`/history/${groupId}`)}
+          >
+            Ride history
+          </button>
+
+          <button
+            type="button"
             className="btn btn-secondary lobby-leave-btn"
             onClick={handleLeaveGroup}
           >

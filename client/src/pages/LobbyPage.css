@@ -250,6 +250,7 @@
   font-weight: 600;
 }
 
+.lobby-history-btn,
 .lobby-leave-btn {
   width: 100%;
 }

@@ -1,0 +1,229 @@
+/* HistoryPage: matches wireframe 07-ride-history.png */
+
+.history-page {
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  padding: var(--spacing-4);
+  display: flex;
+  justify-content: center;
+}
+
+.history-container {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding-bottom: var(--spacing-8);
+}
+
+.history-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.history-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+}
+
+.history-back-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: var(--font-size-sm);
+}
+
+.history-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  border: 1px solid #fca5a5;
+}
+
+.history-empty-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-8) var(--spacing-5);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.history-empty-card h2 {
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+/* Detail Card */
+.history-detail-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.history-map-box {
+  width: 100%;
+  height: 240px;
+  background-color: var(--color-surface-dim);
+}
+
+.history-map-placeholder {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-4);
+  text-align: center;
+}
+
+.history-summary-body {
+  padding: var(--spacing-4);
+}
+
+.history-summary-heading {
+  margin-bottom: var(--spacing-3);
+}
+
+.history-summary-heading h2 {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.history-member-count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.history-few-points-note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-3);
+}
+
+.history-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-3);
+  padding-bottom: var(--spacing-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.history-stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+}
+
+.stat-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Member Legend */
+.history-member-legend {
+  margin-top: var(--spacing-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  gap: var(--spacing-2);
+}
+
+.legend-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text);
+}
+
+.legend-right {
+  color: var(--color-text-muted);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legend-dot-0 { background-color: #0d7c66; }
+.legend-dot-1 { background-color: #2563eb; }
+.legend-dot-2 { background-color: #c2410c; }
+.legend-dot-3 { background-color: #7c3aed; }
+.legend-dot-4 { background-color: #db2777; }
+.legend-dot-5 { background-color: #0891b2; }
+
+/* Earlier rides list */
+.history-list-title {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.history-ride-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-3) var(--spacing-4);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.history-ride-row-selected {
+  border-color: #0d7c66;
+  background-color: #f0fdf9;
+}
+
+.history-ride-date {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.history-ride-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.history-ride-view-label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: #0d7c66;
+  flex-shrink: 0;
+}
