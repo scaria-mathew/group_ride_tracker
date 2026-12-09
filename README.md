@@ -10,10 +10,10 @@ A web application designed for motorcycle riders and road vehicles traveling in 
 
 - [x] **M1 Prototype:** Express backend with Socket.IO, MongoDB connected via Mongoose, Leaflet map with OpenStreetMap tiles, live GPS location sharing (`useGeolocation`), simulated movement testing mode, and real-time multi-client updates.
 - [x] **M2 Groups and Roles:** Profile creation (Bike / Car) with token auth, group creation with random 6-character code, rate-limited join requests with waiting-for-approval screen, leader-only approve/reject/remove, leave group, ride start/end, GPS sharing consent screen, last-known position seeding on join, and server-enforced permission checks.
-- [ ] **M3 Alerts, History & SOS (In Progress):**
-  - [x] Stopped (1.5 m/s, 180 s) and Fell Behind (1500 m from leader, 60 s) alerts with server timer, recovery (`alert:cleared`), stale markers (30 s), Wake Lock, and mid-ride Members sheet.
-  - [x] Simple SOS end-to-end (3 s hold button, group-only disclaimer, "I'm coming" acknowledgement, server-enforced sender/leader resolve).
-  - [ ] Ride history & route replay (next step).
+- [x] **M3 Alerts, History & SOS:**
+  - Stopped (1.5 m/s, 180 s) and Fell Behind (1500 m from leader, 60 s) alerts with server timer, recovery (`alert:cleared`), stale markers (30 s), Wake Lock, and mid-ride Members sheet.
+  - Simple SOS end-to-end (3 s hold button, group-only disclaimer, "I'm coming" acknowledgement, server-enforced sender/leader resolve).
+  - Ride history & route view (saved routes per member on Leaflet map with distance, duration, stops, and earlier rides list).
 - [ ] **M4 Quick Messages & Deployment:** One-tap glanceable messages, CSV performance export, production hosting on Render/Railway.
 
 ---
