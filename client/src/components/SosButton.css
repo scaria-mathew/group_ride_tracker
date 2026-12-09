@@ -1,0 +1,119 @@
+.sos-floating-btn {
+  position: absolute;
+  right: 16px;
+  bottom: 132px;
+  z-index: 1001;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background-color: var(--color-danger);
+  color: #ffffff;
+  font-size: var(--font-size-base);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sos-floating-btn:hover {
+  background-color: var(--color-danger-hover);
+}
+
+.sos-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background-color: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-4);
+}
+
+.sos-modal-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-6);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.sos-modal-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+  margin-bottom: var(--spacing-2);
+}
+
+.sos-modal-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-6);
+}
+
+.sos-hold-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-4);
+}
+
+.sos-hold-ring {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.sos-hold-circle {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: none;
+  background-color: var(--color-danger);
+  color: #ffffff;
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.1s ease;
+}
+
+.sos-hold-active {
+  transform: scale(0.95);
+  background-color: var(--color-danger-hover);
+}
+
+.sos-hold-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-5);
+}
+
+.sos-disclaimer-box {
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  text-align: left;
+  margin-bottom: var(--spacing-4);
+}
+
+.sos-cancel-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+}

@@ -9,6 +9,8 @@ import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
 import AlertBanner from '../components/AlertBanner.jsx';
 import MembersModal from '../components/MembersModal.jsx';
+import SosButton from '../components/SosButton.jsx';
+import SosOverlay from '../components/SosOverlay.jsx';
 import './LiveRidePage.css';
 
 /**
@@ -44,6 +46,8 @@ export default function LiveRidePage() {
   const [activeRide, setActiveRide] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [activeAlerts, setActiveAlerts] = useState([]);
+  const [activeSos, setActiveSos] = useState(null);
+  const [isSosMinimized, setIsSosMinimized] = useState(false);
   const [showConsent, setShowConsent] = useState(true);
   const [showMembersModal, setShowMembersModal] = useState(false);
 
@@ -209,6 +213,29 @@ export default function LiveRidePage() {
       });
     };
 
+    const handleSosNew = (sos) => {
+      if (sos.groupId !== groupId) return;
+      setActiveSos(sos);
+      setIsSosMinimized(false);
+    };
+
+    const handleSosAcked = (data) => {
+      if (data.groupId !== groupId) return;
+      setActiveSos((prev) => (prev && prev.alertId === data.alertId
+        ? { ...prev, acknowledgedBy: data.acknowledgedBy }
+        : prev));
+    };
+
+    const handleSosResolved = (data) => {
+      if (data.groupId !== groupId) return;
+      setActiveSos((prev) => (prev && prev.alertId === data.alertId ? null : prev));
+      setIsSosMinimized(false);
+    };
+
+    const handleSosError = (data) => {
+      if (data?.error) alert(data.error);
+    };
+
     socket.on('location:update', handleLocationUpdate);
     socket.on('member:idle', handleMemberIdle);
     socket.on('member:stale', handleMemberStale);
@@ -218,6 +245,10 @@ export default function LiveRidePage() {
     socket.on('member:removed', handleMemberRemoved);
     socket.on('ride:ended', handleRideEnded);
     socket.on('member:request', handleMemberRequest);
+    socket.on('sos:new', handleSosNew);
+    socket.on('sos:acked', handleSosAcked);
+    socket.on('sos:resolved', handleSosResolved);
+    socket.on('sos:error', handleSosError);
 
     return () => {
       socket.off('location:update', handleLocationUpdate);
@@ -229,6 +260,10 @@ export default function LiveRidePage() {
       socket.off('member:removed', handleMemberRemoved);
       socket.off('ride:ended', handleRideEnded);
       socket.off('member:request', handleMemberRequest);
+      socket.off('sos:new', handleSosNew);
+      socket.off('sos:acked', handleSosAcked);
+      socket.off('sos:resolved', handleSosResolved);
+      socket.off('sos:error', handleSosError);
     };
   }, [socket, groupId, userId, navigate, loadGroupData]);
 
@@ -394,6 +429,25 @@ export default function LiveRidePage() {
     }
   };
 
+  const handleTriggerSos = () => {
+    if (!socket) return;
+    const selfPos = membersMap[userId] || currentPosition;
+    socket.emit('sos:trigger', {
+      lat: selfPos?.lat ?? null,
+      lng: selfPos?.lng ?? null
+    });
+  };
+
+  const handleAckSos = (alertId) => {
+    if (!socket) return;
+    socket.emit('sos:ack', { alertId });
+  };
+
+  const handleResolveSos = (alertId) => {
+    if (!socket) return;
+    socket.emit('sos:resolve', { alertId });
+  };
+
   const isLeader = membership?.role === 'leader';
   const memberList = Object.values(membersMap);
   const selfMember = membersMap[userId];
@@ -423,6 +477,19 @@ export default function LiveRidePage() {
           onClose={() => setShowMembersModal(false)}
           onRemoveMember={handleRemoveMemberMidRide}
           onEndRide={handleEndRide}
+        />
+      )}
+
+      {activeSos && (
+        <SosOverlay
+          sos={activeSos}
+          currentUserId={userId}
+          isLeader={isLeader}
+          isMinimized={isSosMinimized}
+          onMinimize={() => setIsSosMinimized(true)}
+          onReopen={() => setIsSosMinimized(false)}
+          onAck={handleAckSos}
+          onResolve={handleResolveSos}
         />
       )}
 
@@ -577,6 +644,10 @@ export default function LiveRidePage() {
             members={memberList}
             currentUserId={userId}
             selfPosition={selfMember ? { lat: selfMember.lat, lng: selfMember.lng } : null}
+          />
+          <SosButton
+            memberCount={approvedMembers.length}
+            onTriggerSos={handleTriggerSos}
           />
         </div>
 

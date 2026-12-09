@@ -3,7 +3,9 @@ import { LocationPoint } from '../models/LocationPoint.js';
 import { User } from '../models/User.js';
 import { GroupMember } from '../models/GroupMember.js';
 import { Ride } from '../models/Ride.js';
+import { Alert } from '../models/Alert.js';
 import { recordLocation, startAlertTimer, markMemberIdle } from '../services/alertEngine.js';
+import { registerSosHandlers } from './sosHandler.js';
 
 /**
  * In-memory cache of last-known positions per roomId -> Map<userId, locationPayload>.
@@ -45,6 +47,9 @@ export function registerLocationHandlers(io) {
             console.error('[Socket] Auth lookup error:', err.message);
           })
       : Promise.resolve();
+
+    // Register SOS handlers for this socket
+    registerSosHandlers(io, socket, lastKnownByRoom);
 
     // Join a tracking room (groupId or prototype-room)
     socket.on('room:join', async (data) => {
@@ -123,6 +128,25 @@ export function registerLocationHandlers(io) {
                   receivedAt: latest.receivedAt.toISOString()
                 });
               }
+            }
+            // Seed any active SOS alerts for this active ride
+            const activeSosAlerts = await Alert.find({
+              rideId: activeRide._id,
+              type: 'sos',
+              status: 'active'
+            });
+            for (const sos of activeSosAlerts) {
+              socket.emit('sos:new', {
+                alertId: sos._id.toString(),
+                groupId: roomId,
+                rideId: activeRide._id.toString(),
+                userId: sos.userId.toString(),
+                displayName: sos.details?.displayName || 'Rider',
+                lat: sos.details?.lat ?? null,
+                lng: sos.details?.lng ?? null,
+                acknowledgedBy: sos.details?.acknowledgedBy || [],
+                createdAt: sos.createdAt
+              });
             }
           }
         } catch (err) {
