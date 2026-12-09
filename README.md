@@ -213,4 +213,14 @@ In production, Express serves the built React app (`client/dist`) and handles So
 - **Frontend:** React.js (Vite), plain CSS (`theme.css`), `react-leaflet`, OpenStreetMap tiles.
 - **Backend:** Node.js, Express.js, Socket.IO.
 - **Database:** MongoDB (Atlas free tier) with Mongoose.
-- **Location & Sensors:** Browser Geolocation API (`watchPosition`), custom `useGeolocation` and `useSocket` hooks.
+- **Location & Sensors:** Browser Geolocation API (`watchPosition`), Screen Wake Lock API, custom `useGeolocation`, `useWakeLock`, and `useSocket` hooks.
+
+### Additional Socket.IO Events (beyond Brief §6)
+In addition to the core events listed in `PROJECT_BRIEF.md` §6, the implementation uses these helper events:
+- **Client → Server:** `room:join`, `location:stop` (deliberate stop sharing → Idle state).
+- **Server → Clients:**
+  - `sos:acked` — broadcasts updated `acknowledgedBy` list when a member taps "I'm coming".
+  - `sos:error` — sends permission or validation error back to the caller (e.g. non-sender/non-leader trying to resolve).
+  - `alert:cleared` — clears an active Stopped or Fell Behind banner when a member recovers or goes Idle.
+  - `member:idle` — marks a member as deliberately Idle (distinct from `member:stale` signal loss).
+  - `member:joined` / `member:left` / `room:error` — room presence and membership validation errors.
