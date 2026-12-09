@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Ride } from '../models/Ride.js';
+import { LocationPoint } from '../models/LocationPoint.js';
 import { auth } from '../middleware/auth.js';
-import { assertLeader } from '../services/permissions.js';
+import { assertLeader, assertApprovedMember } from '../services/permissions.js';
 import { clearGroupState } from '../services/alertEngine.js';
+import { computeRideBreakdown } from '../services/rideStats.js';
 
 const router = Router();
 
@@ -122,6 +124,109 @@ router.post('/rides/:id/end', auth, async (req, res) => {
         startedAt: ride.startedAt,
         endedAt: ride.endedAt
       }
+    });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/groups/:id/rides — List rides for a group (newest first).
+ * Approved members only. Includes summary distance, duration, member count, and stops.
+ */
+router.get('/groups/:id/rides', auth, async (req, res) => {
+  try {
+    const { id: groupId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(groupId)) {
+      return res.status(400).json({ error: 'Invalid group ID' });
+    }
+
+    await assertApprovedMember(groupId, req.user._id);
+
+    const rides = await Ride.find({ groupId }).sort({ startedAt: -1 });
+    const summaries = [];
+
+    for (const ride of rides) {
+      const points = await LocationPoint.find({ rideId: ride._id })
+        .sort({ recordedAt: 1 })
+        .populate('userId', 'displayName vehicleType');
+
+      const breakdown = computeRideBreakdown(points);
+      const endMs = ride.endedAt ? new Date(ride.endedAt).getTime() : Date.now();
+      const durationSeconds = Math.max(0, Math.round((endMs - new Date(ride.startedAt).getTime()) / 1000));
+
+      summaries.push({
+        _id: ride._id,
+        groupId: ride.groupId,
+        status: ride.status,
+        startedAt: ride.startedAt,
+        endedAt: ride.endedAt,
+        durationSeconds,
+        memberCount: breakdown.memberCount,
+        distanceMeters: breakdown.distanceMeters,
+        stopCount: breakdown.stopCount
+      });
+    }
+
+    res.json({ rides: summaries });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/rides/:id/points — Saved route points ordered by recordedAt.
+ * Optional query param: ?userId=<ObjectId>
+ * Approved members of that ride's group only.
+ */
+router.get('/rides/:id/points', auth, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+    const { userId: filterUserId } = req.query;
+
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    if (filterUserId !== undefined) {
+      if (typeof filterUserId !== 'string' || !mongoose.Types.ObjectId.isValid(filterUserId)) {
+        return res.status(400).json({ error: 'Invalid userId filter' });
+      }
+    }
+
+    const ride = await Ride.findById(rideId);
+    if (!ride) {
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    await assertApprovedMember(ride.groupId.toString(), req.user._id);
+
+    const query = { rideId: ride._id };
+    if (filterUserId) {
+      query.userId = filterUserId;
+    }
+
+    const points = await LocationPoint.find(query)
+      .sort({ recordedAt: 1 })
+      .populate('userId', 'displayName vehicleType');
+
+    const breakdown = computeRideBreakdown(points);
+    const endMs = ride.endedAt ? new Date(ride.endedAt).getTime() : Date.now();
+    const durationSeconds = Math.max(0, Math.round((endMs - new Date(ride.startedAt).getTime()) / 1000));
+
+    res.json({
+      ride: {
+        _id: ride._id,
+        groupId: ride.groupId,
+        status: ride.status,
+        startedAt: ride.startedAt,
+        endedAt: ride.endedAt,
+        durationSeconds
+      },
+      ...breakdown
     });
   } catch (err) {
     const status = err.statusCode || 500;
