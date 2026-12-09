@@ -179,6 +179,19 @@ async function runTests() {
   let pendingRejected = false;
   try { await assertSosResolver(group._id, senderCancelledDoc, pendingUser._id); } catch { pendingRejected = true; }
   console.assert(pendingRejected, 'Pending user should be rejected by assertSosResolver');
+
+  // 8. Leader is also the SOS sender -> must store cancelled_by_sender, not resolved_by_leader
+  const leaderSosDoc = await Alert.create({
+    rideId: ride._id,
+    userId: leader._id,
+    type: 'sos',
+    details: { displayName: 'LeaderMeera', lat: 10.0, lng: 76.0, acknowledgedBy: [] },
+    status: 'active'
+  });
+  const leaderSelfPerm = await assertSosResolver(group._id, leaderSosDoc, leader._id);
+  console.assert(leaderSelfPerm.resolution === 'cancelled_by_sender', `Expected cancelled_by_sender when leader is sender, got ${leaderSelfPerm.resolution}`);
+  await Alert.deleteOne({ _id: leaderSosDoc._id });
+  console.log('✓ 8. Leader cancelling own SOS stores cancelled_by_sender');
   console.log('✓ 7. assertSosResolver unit tests passed (sender, leader, normal member, pending user)');
 
   await requestJSON('POST', `/api/rides/${ride._id}/end`, null, leader.token);
