@@ -5,7 +5,8 @@ import { LocationPoint } from '../models/LocationPoint.js';
 import { Message } from '../models/Message.js';
 import { Alert } from '../models/Alert.js';
 import { auth } from '../middleware/auth.js';
-import { assertLeader, assertApprovedMember } from '../services/permissions.js';
+import { sanitizeBody } from '../middleware/validate.js';
+import { assertLeader, assertApprovedMember, assertRideLeader } from '../services/permissions.js';
 import { clearGroupState } from '../services/alertEngine.js';
 import { computeRideBreakdown } from '../services/rideStats.js';
 
@@ -283,6 +284,86 @@ router.get('/rides/:id/messages', auth, async (req, res) => {
       messages: formattedMessages,
       sosNotices
     });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * PUT /api/rides/:id/destination — Leader sets or updates the active ride's destination.
+ * Body: { name: string, lat: number, lng: number }
+ */
+router.put('/rides/:id/destination', auth, sanitizeBody, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    const { ride } = await assertRideLeader(rideId, req.user._id, { requireActive: true });
+
+    const { name, lat, lng } = req.body;
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 120) {
+      return res.status(400).json({ error: 'Destination name must be a non-empty string (max 120 chars)' });
+    }
+    if (typeof lat !== 'number' || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+      return res.status(400).json({ error: 'lat must be a finite number between -90 and 90' });
+    }
+    if (typeof lng !== 'number' || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      return res.status(400).json({ error: 'lng must be a finite number between -180 and 180' });
+    }
+
+    ride.destination = {
+      name: name.trim(),
+      lat,
+      lng
+    };
+    await ride.save();
+
+    const groupId = ride.groupId.toString();
+    const io = req.app.get('io');
+    if (io) {
+      io.to(groupId).emit('destination:set', {
+        groupId,
+        rideId: ride._id.toString(),
+        destination: ride.destination
+      });
+    }
+
+    res.json({ destination: ride.destination });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * DELETE /api/rides/:id/destination — Leader clears the active ride's destination.
+ */
+router.delete('/rides/:id/destination', auth, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    const { ride } = await assertRideLeader(rideId, req.user._id, { requireActive: true });
+
+    ride.destination = null;
+    await ride.save();
+
+    const groupId = ride.groupId.toString();
+    const io = req.app.get('io');
+    if (io) {
+      io.to(groupId).emit('destination:set', {
+        groupId,
+        rideId: ride._id.toString(),
+        destination: null
+      });
+    }
+
+    res.json({ destination: null });
   } catch (err) {
     const status = err.statusCode || 500;
     res.status(status).json({ error: err.message });

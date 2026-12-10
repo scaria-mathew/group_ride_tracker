@@ -337,7 +337,8 @@ router.get('/:id', auth, async (req, res) => {
         ? {
             _id: activeRide._id,
             status: activeRide.status,
-            startedAt: activeRide.startedAt
+            startedAt: activeRide.startedAt,
+            destination: activeRide.destination || null
           }
         : null
     });

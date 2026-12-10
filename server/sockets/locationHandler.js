@@ -150,6 +150,15 @@ export function registerLocationHandlers(io) {
                 createdAt: sos.createdAt
               });
             }
+
+            // Seed active ride destination if set
+            if (activeRide.destination) {
+              socket.emit('destination:set', {
+                groupId: roomId,
+                rideId: activeRide._id.toString(),
+                destination: activeRide.destination
+              });
+            }
           }
         } catch (err) {
           console.error('[Socket] Error seeding last-known positions:', err.message);

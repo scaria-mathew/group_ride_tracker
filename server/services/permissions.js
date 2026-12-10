@@ -1,5 +1,6 @@
 import { Group } from '../models/Group.js';
 import { GroupMember } from '../models/GroupMember.js';
+import { Ride } from '../models/Ride.js';
 
 /**
  * Permission helpers (enforced on the server, never only in the UI).
@@ -86,4 +87,26 @@ export async function assertSosResolver(groupId, alertDoc, userId) {
     isLeader,
     resolution: isSender ? 'cancelled_by_sender' : 'resolved_by_leader'
   };
+}
+
+/**
+ * Verify that the given user is the approved leader of the ride's group,
+ * and optionally require the ride to be active.
+ */
+export async function assertRideLeader(rideId, userId, { requireActive = false } = {}) {
+  const ride = await Ride.findById(rideId);
+  if (!ride) {
+    const err = new Error('Ride not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (requireActive && ride.status !== 'active') {
+    const err = new Error('Ride is not active');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const { group, membership } = await assertLeader(ride.groupId.toString(), userId);
+  return { ride, group, membership };
 }

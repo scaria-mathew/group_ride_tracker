@@ -18,6 +18,14 @@ const rideSchema = new mongoose.Schema({
     type: String,
     enum: ['active', 'ended'],
     default: 'active'
+  },
+  destination: {
+    type: {
+      name: { type: String, trim: true },
+      lat: { type: Number },
+      lng: { type: Number }
+    },
+    default: null
   }
 });
 
