@@ -255,3 +255,34 @@ export async function getRideMessages(rideId) {
   }
   return res.json();
 }
+
+/**
+ * PUT /api/rides/:id/destination — leader sets ride destination
+ */
+export async function setRideDestination(rideId, { name, lat, lng }) {
+  const res = await fetch(`${API_BASE}/rides/${rideId}/destination`, {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: JSON.stringify({ name, lat, lng })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to set destination');
+  }
+  return res.json();
+}
+
+/**
+ * DELETE /api/rides/:id/destination — leader clears ride destination
+ */
+export async function clearRideDestination(rideId) {
+  const res = await fetch(`${API_BASE}/rides/${rideId}/destination`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to clear destination');
+  }
+  return res.json();
+}
