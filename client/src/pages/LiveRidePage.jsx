@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, endRide, approveMember, removeMember } from '../api.js';
+import { getGroup, endRide, approveMember, removeMember, getRidePoints } from '../api.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
 import AlertBanner from '../components/AlertBanner.jsx';
@@ -56,6 +56,7 @@ export default function LiveRidePage() {
   const [simOffsetMeters, setSimOffsetMeters] = useState(0);
   const [simSpeedMps, setSimSpeedMps] = useState(8.5);
   const [membersMap, setMembersMap] = useState({});
+  const [trails, setTrails] = useState({});
   const [tick, setTick] = useState(0);
 
   const userId = user._id;
@@ -96,6 +97,29 @@ export default function LiveRidePage() {
     loadGroupData();
   }, [loadGroupData]);
 
+  // Seed live route trails from saved points when joining/reloading an active ride
+  useEffect(() => {
+    if (!activeRide?._id) return;
+    let active = true;
+    getRidePoints(activeRide._id)
+      .then((data) => {
+        if (!active || !data?.members) return;
+        const seeded = {};
+        for (const m of data.members) {
+          if (m.points?.length > 0) {
+            seeded[m.userId] = m.points.map((p) => [p.lat, p.lng]);
+          }
+        }
+        setTrails(seeded);
+      })
+      .catch(() => {
+        // Non-blocking if route seed fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeRide?._id]);
+
   // Join the group's Socket.IO room once connected
   useEffect(() => {
     if (!socket || !isConnected || !groupId || !activeRide) return;
@@ -122,6 +146,18 @@ export default function LiveRidePage() {
           lastSeen: data.receivedAt ? new Date(data.receivedAt).getTime() : Date.now()
         }
       }));
+
+      if (typeof data.lat === 'number' && typeof data.lng === 'number') {
+        setTrails((prev) => {
+          const existing = prev[data.userId] || [];
+          const last = existing[existing.length - 1];
+          if (last && last[0] === data.lat && last[1] === data.lng) return prev;
+          return {
+            ...prev,
+            [data.userId]: [...existing, [data.lat, data.lng]]
+          };
+        });
+      }
     };
 
     const handleMemberIdle = (data) => {
@@ -295,6 +331,16 @@ export default function LiveRidePage() {
         lastSeen: Date.now()
       }
     }));
+
+    setTrails((prev) => {
+      const existing = prev[userId] || [];
+      const last = existing[existing.length - 1];
+      if (last && last[0] === pos.lat && last[1] === pos.lng) return prev;
+      return {
+        ...prev,
+        [userId]: [...existing, [pos.lat, pos.lng]]
+      };
+    });
   }, [socket, activeRide, userId, displayName, vehicleType]);
 
   // Deliberately stop sharing -> emit location:stop so others see "Idle" (not Stale)
@@ -644,6 +690,7 @@ export default function LiveRidePage() {
             members={memberList}
             currentUserId={userId}
             selfPosition={selfMember ? { lat: selfMember.lat, lng: selfMember.lng } : null}
+            trails={trails}
           />
           <SosButton
             memberCount={approvedMembers.length}

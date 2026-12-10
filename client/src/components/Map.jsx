@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './Map.css';
+
+const TRAIL_COLORS = ['#0d7c66', '#2563eb', '#c2410c', '#7c3aed', '#db2777', '#0891b2'];
 
 /**
  * Creates custom Leaflet divIcon with vehicle-specific icons and name labels.
@@ -49,7 +51,7 @@ function MapRecenterController({ center, autoFollow }) {
   return null;
 }
 
-export function Map({ members = [], currentUserId, selfPosition }) {
+export function Map({ members = [], currentUserId, selfPosition, trails = {} }) {
   // Default fallback center (Bangalore / general coordinate or selfPosition)
   const defaultCenter = selfPosition
     ? [selfPosition.lat, selfPosition.lng]
@@ -75,6 +77,19 @@ export function Map({ members = [], currentUserId, selfPosition }) {
             autoFollow={autoFollow}
           />
         )}
+
+        {/* Live route breadcrumb trails per member */}
+        {Object.entries(trails).map(([uid, coords], idx) => {
+          if (!Array.isArray(coords) || coords.length < 2) return null;
+          const color = uid === currentUserId ? '#0d7c66' : TRAIL_COLORS[(idx + 1) % TRAIL_COLORS.length];
+          return (
+            <Polyline
+              key={`trail-${uid}`}
+              positions={coords}
+              pathOptions={{ color, weight: 4, opacity: 0.8 }}
+            />
+          );
+        })}
 
         {/* Render markers for each member in the room */}
         {members.map((member) => {
