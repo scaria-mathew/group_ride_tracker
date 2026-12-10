@@ -14,6 +14,7 @@ A web application designed for motorcycle riders and road vehicles traveling in 
   - Stopped (1.5 m/s, 180 s) and Fell Behind (1500 m from leader, 60 s) alerts with server timer, recovery (`alert:cleared`), stale markers (30 s), Wake Lock, and mid-ride Members sheet.
   - Simple SOS end-to-end (3 s hold button, group-only disclaimer, "I'm coming" acknowledgement, server-enforced sender/leader resolve).
   - Ride history & route view (saved routes per member on Leaflet map with distance, duration, stops, and earlier rides list).
+  - Destination & planned road route (Section 7a): leader-only destination search/map-pick, solid blue OSRM route vs. dashed grey breadcrumb trail.
 - [ ] **M4 Quick Messages & Deployment:** One-tap glanceable messages, CSV performance export, production hosting on Render/Railway.
 
 ---
@@ -167,6 +168,13 @@ The active thresholds are logged once at server startup.
 ## Screen Wake Lock Limitation
 - During an active ride, `useWakeLock` requests the **Screen Wake Lock API** (`navigator.wakeLock`) and automatically re-acquires it when you return to the browser tab.
 - **Limitation:** Wake Lock only works over **HTTPS** (or `localhost`) and is not supported on all mobile browsers (e.g., older iOS Safari versions). If unsupported or blocked, the app continues tracking normally and displays a small non-blocking notice.
+
+---
+
+## OSRM & Nominatim Public API Limits (Section 7a)
+- **Nominatim (Place Search):** Debounced (400 ms) to respect Nominatim's public usage policy (max 1 request/second). Heavy use or missing `Referer` may be rate-limited.
+- **OSRM (Road Route):** Uses the free `router.project-osrm.org` demo server (no SLA, subject to rate limits). To avoid excessive requests, routes are fetched **only** when the destination changes or when you tap **Recalculate** — never on every GPS update.
+- If either service is offline or rate-limited, the app shows a short notice and continues live GPS tracking without crashing.
 
 ---
 
