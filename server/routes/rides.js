@@ -2,6 +2,8 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Ride } from '../models/Ride.js';
 import { LocationPoint } from '../models/LocationPoint.js';
+import { Message } from '../models/Message.js';
+import { Alert } from '../models/Alert.js';
 import { auth } from '../middleware/auth.js';
 import { assertLeader, assertApprovedMember } from '../services/permissions.js';
 import { clearGroupState } from '../services/alertEngine.js';
@@ -227,6 +229,59 @@ router.get('/rides/:id/points', auth, async (req, res) => {
         durationSeconds
       },
       ...breakdown
+    });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/rides/:id/messages — Chat history + SOS notices for a ride.
+ * Approved members of that ride's group only.
+ */
+router.get('/rides/:id/messages', auth, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    const ride = await Ride.findById(rideId);
+    if (!ride) {
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    await assertApprovedMember(ride.groupId.toString(), req.user._id);
+
+    const messages = await Message.find({ rideId: ride._id })
+      .sort({ createdAt: 1 })
+      .populate('userId', 'displayName vehicleType');
+
+    const sosAlerts = await Alert.find({ rideId: ride._id, type: 'sos' })
+      .sort({ createdAt: 1 });
+
+    const formattedMessages = messages.map((m) => ({
+      _id: m._id,
+      rideId: m.rideId,
+      userId: m.userId?._id || m.userId,
+      displayName: m.userId?.displayName || 'Rider',
+      kind: m.kind,
+      body: m.body,
+      createdAt: m.createdAt
+    }));
+
+    const sosNotices = sosAlerts.map((a) => ({
+      _id: `sos-${a._id}`,
+      type: 'sos_notice',
+      displayName: a.details?.displayName || 'Rider',
+      createdAt: a.createdAt
+    }));
+
+    res.json({
+      messages: formattedMessages,
+      sosNotices
     });
   } catch (err) {
     const status = err.statusCode || 500;

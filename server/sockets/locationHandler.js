@@ -6,6 +6,7 @@ import { Ride } from '../models/Ride.js';
 import { Alert } from '../models/Alert.js';
 import { recordLocation, startAlertTimer, markMemberIdle } from '../services/alertEngine.js';
 import { registerSosHandlers } from './sosHandler.js';
+import { registerMessageHandlers } from './messageHandler.js';
 
 /**
  * In-memory cache of last-known positions per roomId -> Map<userId, locationPayload>.
@@ -48,8 +49,9 @@ export function registerLocationHandlers(io) {
           })
       : Promise.resolve();
 
-    // Register SOS handlers for this socket
+    // Register SOS and Message handlers for this socket
     registerSosHandlers(io, socket, lastKnownByRoom);
+    registerMessageHandlers(io, socket, lastKnownByRoom);
 
     // Join a tracking room (groupId or prototype-room)
     socket.on('room:join', async (data) => {
