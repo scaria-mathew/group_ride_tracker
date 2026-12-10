@@ -4,13 +4,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, endRide, approveMember, removeMember, getRidePoints } from '../api.js';
+import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages } from '../api.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
 import AlertBanner from '../components/AlertBanner.jsx';
 import MembersModal from '../components/MembersModal.jsx';
 import SosButton from '../components/SosButton.jsx';
 import SosOverlay from '../components/SosOverlay.jsx';
+import ChatModal from '../components/ChatModal.jsx';
 import './LiveRidePage.css';
 
 /**
@@ -50,6 +51,10 @@ export default function LiveRidePage() {
   const [isSosMinimized, setIsSosMinimized] = useState(false);
   const [showConsent, setShowConsent] = useState(true);
   const [showMembersModal, setShowMembersModal] = useState(false);
+  const [showChatModal, setShowChatModal] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [sosNotices, setSosNotices] = useState([]);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -114,6 +119,16 @@ export default function LiveRidePage() {
       })
       .catch(() => {
         // Non-blocking if route seed fails
+      });
+
+    getRideMessages(activeRide._id)
+      .then((data) => {
+        if (!active) return;
+        setMessages(data.messages || []);
+        setSosNotices(data.sosNotices || []);
+      })
+      .catch(() => {
+        // Non-blocking
       });
     return () => {
       active = false;
@@ -253,6 +268,28 @@ export default function LiveRidePage() {
       if (sos.groupId !== groupId) return;
       setActiveSos(sos);
       setIsSosMinimized(false);
+      setSosNotices((prev) => [
+        ...prev,
+        {
+          _id: `sos-${sos.alertId}`,
+          type: 'sos_notice',
+          displayName: sos.displayName,
+          createdAt: sos.createdAt || new Date().toISOString()
+        }
+      ]);
+    };
+
+    const handleMessageNew = (msg) => {
+      if (msg.groupId !== groupId) return;
+      setMessages((prev) => {
+        if (prev.some((m) => m._id === msg._id)) return prev;
+        return [...prev, msg];
+      });
+      setUnreadChatCount((c) => (showChatModal ? 0 : c + 1));
+    };
+
+    const handleMessageError = (data) => {
+      if (data?.error) alert(data.error);
     };
 
     const handleSosAcked = (data) => {
@@ -285,6 +322,8 @@ export default function LiveRidePage() {
     socket.on('sos:acked', handleSosAcked);
     socket.on('sos:resolved', handleSosResolved);
     socket.on('sos:error', handleSosError);
+    socket.on('message:new', handleMessageNew);
+    socket.on('message:error', handleMessageError);
 
     return () => {
       socket.off('location:update', handleLocationUpdate);
@@ -300,8 +339,10 @@ export default function LiveRidePage() {
       socket.off('sos:acked', handleSosAcked);
       socket.off('sos:resolved', handleSosResolved);
       socket.off('sos:error', handleSosError);
+      socket.off('message:new', handleMessageNew);
+      socket.off('message:error', handleMessageError);
     };
-  }, [socket, groupId, userId, navigate, loadGroupData]);
+  }, [socket, groupId, userId, navigate, loadGroupData, showChatModal]);
 
   const handleLocationEmit = useCallback((pos) => {
     if (!socket || !activeRide) return;
@@ -494,9 +535,15 @@ export default function LiveRidePage() {
     socket.emit('sos:resolve', { alertId });
   };
 
+  const handleSendMessage = (kind, body) => {
+    if (!socket) return;
+    socket.emit('message:send', { kind, body });
+  };
+
   const isLeader = membership?.role === 'leader';
   const memberList = Object.values(membersMap);
   const selfMember = membersMap[userId];
+  const isMoving = typeof selfMember?.speed === 'number' && selfMember.speed > 5;
 
   return (
     <div className="prototype-container" data-tick={tick}>
@@ -536,6 +583,19 @@ export default function LiveRidePage() {
           onReopen={() => setIsSosMinimized(false)}
           onAck={handleAckSos}
           onResolve={handleResolveSos}
+        />
+      )}
+
+      {showChatModal && group && (
+        <ChatModal
+          groupName={group.name}
+          memberCount={approvedMembers.length}
+          currentUserId={userId}
+          messages={messages}
+          sosNotices={sosNotices}
+          isMoving={isMoving}
+          onSendMessage={handleSendMessage}
+          onClose={() => setShowChatModal(false)}
         />
       )}
 
@@ -696,6 +756,20 @@ export default function LiveRidePage() {
             memberCount={approvedMembers.length}
             onTriggerSos={handleTriggerSos}
           />
+          <button
+            type="button"
+            className="chat-floating-btn"
+            onClick={() => {
+              setShowChatModal(true);
+              setUnreadChatCount(0);
+            }}
+            aria-label="Open group chat"
+          >
+            💬
+            {unreadChatCount > 0 && (
+              <span className="chat-unread-badge">{unreadChatCount}</span>
+            )}
+          </button>
         </div>
 
         {/* Bottom Members Drawer */}

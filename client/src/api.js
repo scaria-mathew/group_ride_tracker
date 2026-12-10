@@ -241,3 +241,17 @@ export async function getRidePoints(rideId, userId = null) {
   }
   return res.json();
 }
+
+/**
+ * GET /api/rides/:id/messages — get chat history & SOS notices for a ride
+ */
+export async function getRideMessages(rideId) {
+  const res = await fetch(`${API_BASE}/rides/${rideId}/messages`, {
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to load ride messages');
+  }
+  return res.json();
+}
