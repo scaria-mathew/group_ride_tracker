@@ -73,6 +73,19 @@
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
 }
 
+.marker-destination {
+  background-color: #dc2626;
+  font-size: 16px;
+}
+
+.marker-dest-label {
+  background: #dc2626;
+}
+
+.map-popup-text {
+  font-size: 13px;
+}
+
 /* Map Overlay Controls */
 .map-recenter-btn {
   position: absolute;

@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages } from '../api.js';
+import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination } from '../api.js';
+import { fetchOsrmRoute } from '../services/routing.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
 import AlertBanner from '../components/AlertBanner.jsx';
@@ -12,6 +13,7 @@ import MembersModal from '../components/MembersModal.jsx';
 import SosButton from '../components/SosButton.jsx';
 import SosOverlay from '../components/SosOverlay.jsx';
 import ChatModal from '../components/ChatModal.jsx';
+import DestinationPicker from '../components/DestinationPicker.jsx';
 import './LiveRidePage.css';
 
 /**
@@ -56,6 +58,13 @@ export default function LiveRidePage() {
   const [sosNotices, setSosNotices] = useState([]);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
+  const [destination, setDestination] = useState(null);
+  const [plannedRoute, setPlannedRoute] = useState(null);
+  const [routeError, setRouteError] = useState('');
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+  const [showDestPicker, setShowDestPicker] = useState(false);
+  const [isPickingOnMap, setIsPickingOnMap] = useState(false);
+
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simOffsetMeters, setSimOffsetMeters] = useState(0);
@@ -92,6 +101,7 @@ export default function LiveRidePage() {
       setMembership(data.membership);
       setApprovedMembers(data.members || []);
       setActiveRide(data.activeRide);
+      setDestination(data.activeRide.destination || null);
       setPendingRequests(data.pendingRequests || []);
     } catch {
       navigate('/groups', { replace: true });
@@ -309,6 +319,11 @@ export default function LiveRidePage() {
       if (data?.error) alert(data.error);
     };
 
+    const handleDestinationSet = (data) => {
+      if (data.groupId !== groupId) return;
+      setDestination(data.destination || null);
+    };
+
     socket.on('location:update', handleLocationUpdate);
     socket.on('member:idle', handleMemberIdle);
     socket.on('member:stale', handleMemberStale);
@@ -324,6 +339,7 @@ export default function LiveRidePage() {
     socket.on('sos:error', handleSosError);
     socket.on('message:new', handleMessageNew);
     socket.on('message:error', handleMessageError);
+    socket.on('destination:set', handleDestinationSet);
 
     return () => {
       socket.off('location:update', handleLocationUpdate);
@@ -341,6 +357,7 @@ export default function LiveRidePage() {
       socket.off('sos:error', handleSosError);
       socket.off('message:new', handleMessageNew);
       socket.off('message:error', handleMessageError);
+      socket.off('destination:set', handleDestinationSet);
     };
   }, [socket, groupId, userId, navigate, loadGroupData, showChatModal]);
 
@@ -540,6 +557,84 @@ export default function LiveRidePage() {
     socket.emit('message:send', { kind, body });
   };
 
+  // Fetch road route ONLY when destination changes or on manual Recalculate tap
+  const calculateRoute = useCallback(async (destObj, signal) => {
+    if (!destObj) {
+      setPlannedRoute(null);
+      setRouteError('');
+      return;
+    }
+
+    const leaderPos = group?.leaderId ? membersMap[group.leaderId] : null;
+    const origin = leaderPos || membersMap[userId] || currentPosition || Object.values(membersMap)[0];
+    if (!origin || typeof origin.lat !== 'number' || typeof origin.lng !== 'number') {
+      setRouteError('Share GPS or simulate a position to calculate the road route.');
+      return;
+    }
+
+    setIsLoadingRoute(true);
+    setRouteError('');
+    try {
+      const route = await fetchOsrmRoute(origin.lat, origin.lng, destObj.lat, destObj.lng, signal);
+      setPlannedRoute(route);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        setPlannedRoute(null);
+        setRouteError(err.message || 'Could not load road route.');
+      }
+    } finally {
+      setIsLoadingRoute(false);
+    }
+  // Intentionally omit membersMap/currentPosition so location updates do NOT re-fetch OSRM
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group?.leaderId, userId]);
+
+  useEffect(() => {
+    if (!destination) {
+      setPlannedRoute(null);
+      setRouteError('');
+      return;
+    }
+    const controller = new AbortController();
+    calculateRoute(destination, controller.signal);
+    return () => controller.abort();
+  }, [destination, calculateRoute]);
+
+  const handleSetDestination = async (destObj) => {
+    if (!activeRide) return;
+    try {
+      await setRideDestination(activeRide._id, destObj);
+      setDestination(destObj);
+      setShowDestPicker(false);
+      setIsPickingOnMap(false);
+    } catch (err) {
+      alert(err.message || 'Failed to set destination');
+    }
+  };
+
+  const handleClearDestination = async () => {
+    if (!activeRide) return;
+    try {
+      await clearRideDestination(activeRide._id);
+      setDestination(null);
+      setPlannedRoute(null);
+      setRouteError('');
+      setShowDestPicker(false);
+      setIsPickingOnMap(false);
+    } catch (err) {
+      alert(err.message || 'Failed to clear destination');
+    }
+  };
+
+  const handleMapPick = (coords) => {
+    setIsPickingOnMap(false);
+    handleSetDestination({
+      name: `Pin (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`,
+      lat: coords.lat,
+      lng: coords.lng
+    });
+  };
+
   const isLeader = membership?.role === 'leader';
   const memberList = Object.values(membersMap);
   const selfMember = membersMap[userId];
@@ -596,6 +691,19 @@ export default function LiveRidePage() {
           isMoving={isMoving}
           onSendMessage={handleSendMessage}
           onClose={() => setShowChatModal(false)}
+        />
+      )}
+
+      {showDestPicker && isLeader && (
+        <DestinationPicker
+          currentDestination={destination}
+          onSelectDestination={handleSetDestination}
+          onStartMapPick={() => {
+            setShowDestPicker(false);
+            setIsPickingOnMap(true);
+          }}
+          onClearDestination={handleClearDestination}
+          onClose={() => setShowDestPicker(false)}
         />
       )}
 
@@ -680,6 +788,16 @@ export default function LiveRidePage() {
                   </button>
                 </>
               )}
+
+              {isLeader && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowDestPicker(true)}
+                >
+                  🏁 {destination ? 'Change destination' : 'Set destination'}
+                </button>
+              )}
             </div>
 
             {/* Simulator test parameters (distance offset from leader + speed) */}
@@ -711,6 +829,42 @@ export default function LiveRidePage() {
           </div>
 
           <AlertBanner alerts={activeAlerts} />
+
+          {isPickingOnMap && (
+            <div className="floating-card dest-pick-banner">
+              <span>Tap anywhere on the map to set the destination</span>
+              <button
+                type="button"
+                className="btn-banner-reject"
+                onClick={() => setIsPickingOnMap(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
+          {destination && (
+            <div className="floating-card dest-route-banner">
+              <div className="dest-route-info">
+                <strong>🏁 {destination.name}</strong>
+                <span className="dest-route-meta">
+                  {isLoadingRoute
+                    ? 'Calculating road route…'
+                    : plannedRoute
+                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km • ~${Math.max(1, Math.round(plannedRoute.durationSeconds / 60))} min`
+                      : routeError || 'Road route unavailable'}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn-banner-reject"
+                onClick={() => calculateRoute(destination)}
+                disabled={isLoadingRoute}
+              >
+                Recalculate
+              </button>
+            </div>
+          )}
 
           {/* Leader-only: real-time join request popup banner during an active ride */}
           {isLeader && pendingRequests.length > 0 && (
@@ -751,6 +905,10 @@ export default function LiveRidePage() {
             currentUserId={userId}
             selfPosition={selfMember ? { lat: selfMember.lat, lng: selfMember.lng } : null}
             trails={trails}
+            destination={destination}
+            plannedRoute={plannedRoute}
+            isPickingDestination={isPickingOnMap}
+            onMapPick={handleMapPick}
           />
           <SosButton
             memberCount={approvedMembers.length}

@@ -1,10 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import React, { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './Map.css';
-
-const TRAIL_COLORS = ['#0d7c66', '#2563eb', '#c2410c', '#7c3aed', '#db2777', '#0891b2'];
 
 /**
  * Creates custom Leaflet divIcon with vehicle-specific icons and name labels.
@@ -51,7 +49,43 @@ function MapRecenterController({ center, autoFollow }) {
   return null;
 }
 
-export function Map({ members = [], currentUserId, selfPosition, trails = {} }) {
+// Handles tap-on-map destination picking
+function MapClickPicker({ enabled, onPick }) {
+  useMapEvents({
+    click(e) {
+      if (enabled && onPick) {
+        onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
+      }
+    }
+  });
+  return null;
+}
+
+function createDestinationIcon(name) {
+  return L.divIcon({
+    className: 'custom-div-icon',
+    html: `
+      <div class="custom-marker">
+        <div class="marker-label marker-dest-label">🏁 ${name || 'Destination'}</div>
+        <div class="marker-icon-wrapper marker-destination">🏁</div>
+      </div>
+    `,
+    iconSize: [40, 56],
+    iconAnchor: [20, 56],
+    popupAnchor: [0, -50]
+  });
+}
+
+export function Map({
+  members = [],
+  currentUserId,
+  selfPosition,
+  trails = {},
+  destination = null,
+  plannedRoute = null,
+  isPickingDestination = false,
+  onMapPick = null
+}) {
   // Default fallback center (Bangalore / general coordinate or selfPosition)
   const defaultCenter = selfPosition
     ? [selfPosition.lat, selfPosition.lng]
@@ -78,18 +112,43 @@ export function Map({ members = [], currentUserId, selfPosition, trails = {} }) 
           />
         )}
 
-        {/* Live route breadcrumb trails per member */}
-        {Object.entries(trails).map(([uid, coords], idx) => {
+        <MapClickPicker enabled={isPickingDestination} onPick={onMapPick} />
+
+        {/* Live route breadcrumb trails per member (dashed grey) */}
+        {Object.entries(trails).map(([uid, coords]) => {
           if (!Array.isArray(coords) || coords.length < 2) return null;
-          const color = uid === currentUserId ? '#0d7c66' : TRAIL_COLORS[(idx + 1) % TRAIL_COLORS.length];
           return (
             <Polyline
               key={`trail-${uid}`}
               positions={coords}
-              pathOptions={{ color, weight: 4, opacity: 0.8 }}
+              pathOptions={{ color: '#64748b', weight: 3, opacity: 0.75, dashArray: '6, 8' }}
             />
           );
         })}
+
+        {/* Planned road route to destination (solid blue) */}
+        {plannedRoute?.coords && plannedRoute.coords.length >= 2 && (
+          <Polyline
+            key="planned-route"
+            positions={plannedRoute.coords}
+            pathOptions={{ color: '#2563eb', weight: 5, opacity: 0.85 }}
+          />
+        )}
+
+        {/* Destination marker */}
+        {destination && typeof destination.lat === 'number' && typeof destination.lng === 'number' && (
+          <Marker
+            key="destination"
+            position={[destination.lat, destination.lng]}
+            icon={createDestinationIcon(destination.name)}
+          >
+            <Popup>
+              <div className="map-popup-text">
+                <strong>Destination:</strong> {destination.name}
+              </div>
+            </Popup>
+          </Marker>
+        )}
 
         {/* Render markers for each member in the room */}
         {members.map((member) => {
