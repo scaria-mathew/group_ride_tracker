@@ -130,6 +130,13 @@ Rate-limit location events per user and ignore updates from users who are not ap
 - **Ride history:** save every ride and show each member's route as a line on a map, with distance, duration and stops. Replay is NOT part of this version (see section 13).
 - **Wake lock:** request a screen wake lock during an active ride so the browser keeps sending location. Note the limitation in the README.
 - **Optional, only if time remains:** buffer location points on the phone during signal loss and upload them in a batch when the connection returns.
+
+### 7a. Destination and route (approved extension)
+
+- **Scope:** no turn-by-turn navigation, no voice guidance, no paid APIs.
+- **Destination:** optional `{ name, lat, lng }` on an active ride, set or cleared only by the group leader (enforced on the server in `services/permissions.js` via `PUT /api/rides/:id/destination` and `DELETE /api/rides/:id/destination`).
+- **Real-time sync:** broadcast `destination:set` to the group room and seed it on `room:join` and page refresh.
+- **UI & routing:** leader can search via Nominatim (debounced) or tap on the map to pick a destination. Draw the road route from the leader's position (or group start) to the destination using the OSRM public API, showing distance and ETA. Fetch the route only when the destination changes or on a manual "Recalculate" tap (not on every location update). Style the planned road route differently from the live breadcrumb trail (e.g., solid blue vs. dashed grey). Handle OSRM/Nominatim failures or offline states gracefully.
 - **SOS (build in M3):** a clearly separate red SOS button on the live map. Requires press-and-hold for 3 seconds to avoid accidents. It creates an `sos` alert and sends the sender's name and last known location to every approved member in real time, shown as a full-screen alert. Other members can tap "I'm coming" (acknowledge), the sender or leader can mark it resolved, and the sender can cancel a false alarm. It works only during an active ride. It alerts the group only. The UI must say it does not call emergency services.
 - **Quick messages and chat (quick messages in M4, free-text chat only as a stretch):** a set of one-tap preset messages ("Need a break", "Fuel stop", "Slow down", "Wait for me", "All OK", "Turn back?") shown as chat bubbles to the group. Free-text typing is disabled for riders and drivers while the vehicle is moving (speed above about 5 m/s); passengers can type at any time. Rate-limit messages per user.
 
