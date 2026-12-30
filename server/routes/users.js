@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { User } from '../models/User.js';
+import { GroupMember } from '../models/GroupMember.js';
+import { LocationPoint } from '../models/LocationPoint.js';
+import { Alert } from '../models/Alert.js';
+import { Message } from '../models/Message.js';
+import { auth } from '../middleware/auth.js';
 import { sanitizeBody } from '../middleware/validate.js';
 
 const router = Router();
@@ -63,6 +68,30 @@ router.post('/', sanitizeBody, async (req, res) => {
   } catch (err) {
     console.error('[Users] Error creating user:', err.message);
     res.status(500).json({ error: 'Failed to create user profile' });
+  }
+});
+
+/**
+ * DELETE /api/users/me — Delete the caller's profile and all stored ride data
+ * (location points, alerts, messages, and group memberships) per Brief §9.
+ */
+router.delete('/me', auth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    await Promise.all([
+      LocationPoint.deleteMany({ userId }),
+      Alert.deleteMany({ userId }),
+      Message.deleteMany({ userId }),
+      GroupMember.deleteMany({ userId }),
+      User.deleteOne({ _id: userId })
+    ]);
+
+    console.log(`[Users] Deleted profile & stored data for ${req.user.displayName} (${userId})`);
+    res.json({ message: 'Your profile and stored data have been deleted' });
+  } catch (err) {
+    console.error('[Users] Error deleting user data:', err.message);
+    res.status(500).json({ error: 'Failed to delete stored data' });
   }
 });
 

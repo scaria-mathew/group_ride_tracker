@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { createGroup, joinGroup } from '../api.js';
+import { createGroup, joinGroup, deleteMyData } from '../api.js';
 import './GroupSetupPage.css';
 
 /**
@@ -71,11 +71,15 @@ export default function GroupSetupPage({ onGroupJoined }) {
     }
   };
 
-  // Reset profile with confirmation
-  const handleResetProfile = () => {
-    if (window.confirm('Are you sure you want to reset your profile and log out?')) {
-      logout();
+  // Reset profile & delete stored server data with confirmation
+  const handleResetProfile = async () => {
+    if (!window.confirm('Delete your profile and all stored ride data from the server?')) return;
+    try {
+      await deleteMyData();
+    } catch {
+      // Still clear local profile if token was already removed
     }
+    logout();
   };
 
   return (

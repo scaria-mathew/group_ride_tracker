@@ -7,7 +7,8 @@ import {
   approveMember,
   removeMember,
   leaveGroup,
-  startRide
+  startRide,
+  deleteMyData
 } from '../api.js';
 import './LobbyPage.css';
 
@@ -184,10 +185,14 @@ export default function LobbyPage() {
     }
   };
 
-  const handleResetProfile = () => {
-    if (window.confirm('Are you sure you want to reset your profile and log out?')) {
-      logout();
+  const handleResetProfile = async () => {
+    if (!window.confirm('Delete your profile and all stored ride data from the server?')) return;
+    try {
+      await deleteMyData();
+    } catch {
+      // Still clear local profile if token was already removed
     }
+    logout();
   };
 
   if (isLoading) {

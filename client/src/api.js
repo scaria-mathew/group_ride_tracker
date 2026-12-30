@@ -70,6 +70,21 @@ export async function createUser(displayName, vehicleType) {
   return res.json();
 }
 
+/**
+ * DELETE /api/users/me — delete caller's profile & stored ride data from server
+ */
+export async function deleteMyData() {
+  const res = await fetch(`${API_BASE}/users/me`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to delete stored data');
+  }
+  return res.json();
+}
+
 // ========== Groups (M2) ==========
 
 /**
