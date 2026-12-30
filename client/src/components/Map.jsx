@@ -32,20 +32,25 @@ function createVehicleIcon(member, isSelf = false, isStale = false, isIdle = fal
   return L.divIcon({
     className: 'custom-div-icon',
     html,
-    iconSize: [40, 56],
-    iconAnchor: [20, 56],
-    popupAnchor: [0, -50]
+    iconSize: [140, 60],
+    iconAnchor: [70, 58],
+    popupAnchor: [0, -54]
   });
 }
 
-// Controller component to center map on user coordinates
-function MapRecenterController({ center, autoFollow }) {
+// Controller component to center map on user coordinates (or group member if self not sharing yet)
+function MapRecenterController({ center, fallbackCenter, autoFollow }) {
   const map = useMap();
+  const hasCenteredFallbackRef = React.useRef(false);
+
   useEffect(() => {
     if (center && autoFollow) {
       map.panTo(center, { animate: true });
+    } else if (!center && fallbackCenter && !hasCenteredFallbackRef.current) {
+      hasCenteredFallbackRef.current = true;
+      map.setView(fallbackCenter, 15, { animate: true });
     }
-  }, [center, autoFollow, map]);
+  }, [center, fallbackCenter, autoFollow, map]);
   return null;
 }
 
@@ -62,17 +67,18 @@ function MapClickPicker({ enabled, onPick }) {
 }
 
 function createDestinationIcon(name) {
+  const pinSvg = `<svg class="marker-icon-svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`;
   return L.divIcon({
     className: 'custom-div-icon',
     html: `
       <div class="custom-marker">
-        <div class="marker-label marker-dest-label">🏁 ${name || 'Destination'}</div>
-        <div class="marker-icon-wrapper marker-destination">🏁</div>
+        <div class="marker-label marker-dest-label">${name || 'Destination'}</div>
+        <div class="marker-icon-wrapper marker-destination">${pinSvg}</div>
       </div>
     `,
-    iconSize: [40, 56],
-    iconAnchor: [20, 56],
-    popupAnchor: [0, -50]
+    iconSize: [140, 60],
+    iconAnchor: [70, 58],
+    popupAnchor: [0, -54]
   });
 }
 
@@ -86,10 +92,13 @@ export function Map({
   isPickingDestination = false,
   onMapPick = null
 }) {
-  // Default fallback center (Bangalore / general coordinate or selfPosition)
+  const firstMemberWithPos = members.find((m) => typeof m.lat === 'number' && typeof m.lng === 'number');
+  const fallbackCenter = firstMemberWithPos ? [firstMemberWithPos.lat, firstMemberWithPos.lng] : null;
+
+  // Default fallback center
   const defaultCenter = selfPosition
     ? [selfPosition.lat, selfPosition.lng]
-    : [12.9716, 77.5946];
+    : fallbackCenter || [12.9716, 77.5946];
 
   const [autoFollow, setAutoFollow] = React.useState(true);
 
@@ -105,12 +114,11 @@ export function Map({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {selfPosition && (
-          <MapRecenterController
-            center={[selfPosition.lat, selfPosition.lng]}
-            autoFollow={autoFollow}
-          />
-        )}
+        <MapRecenterController
+          center={selfPosition ? [selfPosition.lat, selfPosition.lng] : null}
+          fallbackCenter={fallbackCenter}
+          autoFollow={autoFollow}
+        />
 
         <MapClickPicker enabled={isPickingDestination} onPick={onMapPick} />
 

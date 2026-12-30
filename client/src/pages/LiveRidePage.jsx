@@ -145,19 +145,8 @@ export default function LiveRidePage() {
     };
   }, [activeRide?._id]);
 
-  // Join the group's Socket.IO room once connected
-  useEffect(() => {
-    if (!socket || !isConnected || !groupId || !activeRide) return;
-
-    socket.emit('room:join', {
-      roomId: groupId,
-      userId,
-      displayName,
-      vehicleType
-    });
-  }, [socket, isConnected, groupId, activeRide, userId, displayName, vehicleType]);
-
   // Listen for real-time location, alerts, idle/stale, approvals, removals, and ride:ended
+  // (Registered before room:join so seeded events on join are never missed)
   useEffect(() => {
     if (!socket) return;
 
@@ -360,6 +349,18 @@ export default function LiveRidePage() {
       socket.off('destination:set', handleDestinationSet);
     };
   }, [socket, groupId, userId, navigate, loadGroupData, showChatModal]);
+
+  // Join the group's Socket.IO room AFTER listeners are attached
+  useEffect(() => {
+    if (!socket || !isConnected || !groupId || !activeRide) return;
+
+    socket.emit('room:join', {
+      roomId: groupId,
+      userId,
+      displayName,
+      vehicleType
+    });
+  }, [socket, isConnected, groupId, activeRide, userId, displayName, vehicleType]);
 
   const handleLocationEmit = useCallback((pos) => {
     if (!socket || !activeRide) return;
