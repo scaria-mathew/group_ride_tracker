@@ -90,6 +90,22 @@
 }
 
 .history-summary-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-3);
+}
+
+.history-export-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--font-size-xs);
+}
+
+.history-eval-note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
   margin-bottom: var(--spacing-3);
 }
 

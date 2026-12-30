@@ -286,3 +286,25 @@ export async function clearRideDestination(rideId) {
   }
   return res.json();
 }
+
+/**
+ * GET /api/rides/:id/export.csv — download saved ride points as CSV
+ */
+export async function downloadRideCsv(rideId) {
+  const res = await fetch(`${API_BASE}/rides/${rideId}/export.csv`, {
+    headers: authHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to export CSV');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ride-${rideId}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

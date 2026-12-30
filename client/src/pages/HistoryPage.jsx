@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { getGroupRides, getRidePoints } from '../api.js';
+import { getGroupRides, getRidePoints, downloadRideCsv } from '../api.js';
 import './HistoryPage.css';
 
 // Distinct route colors per member
@@ -242,11 +242,28 @@ export default function HistoryPage() {
               {rideDetail?.ride && (
                 <div className="history-summary-body">
                   <div className="history-summary-heading">
-                    <h2>{formatRideDate(rideDetail.ride.startedAt)}</h2>
-                    <span className="history-member-count">
-                      {rideDetail.memberCount} {rideDetail.memberCount === 1 ? 'member' : 'members'}
-                    </span>
+                    <div>
+                      <h2>{formatRideDate(rideDetail.ride.startedAt)}</h2>
+                      <span className="history-member-count">
+                        {rideDetail.memberCount} {rideDetail.memberCount === 1 ? 'member' : 'members'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-teal-outline history-export-btn"
+                      onClick={() => downloadRideCsv(rideDetail.ride._id).catch((e) => setError(e.message))}
+                    >
+                      Export CSV
+                    </button>
                   </div>
+
+                  {(rideDetail.avgDelayMs !== null || rideDetail.avgAccuracyMeters !== null) && (
+                    <p className="history-eval-note">
+                      Evaluation: {rideDetail.avgDelayMs !== null ? `Avg delay ${rideDetail.avgDelayMs} ms` : ''}
+                      {rideDetail.avgDelayMs !== null && rideDetail.avgAccuracyMeters !== null ? ' • ' : ''}
+                      {rideDetail.avgAccuracyMeters !== null ? `Avg GPS accuracy ±${rideDetail.avgAccuracyMeters} m` : ''}
+                    </p>
+                  )}
 
                   {totalPointsCount < 2 && (
                     <p className="history-few-points-note">
