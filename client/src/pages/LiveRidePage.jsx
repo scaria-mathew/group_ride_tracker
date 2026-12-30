@@ -70,7 +70,6 @@ export default function LiveRidePage() {
   const [simOffsetMeters, setSimOffsetMeters] = useState(0);
   const [simSpeedMps, setSimSpeedMps] = useState(8.5);
   const [membersMap, setMembersMap] = useState({});
-  const [trails, setTrails] = useState({});
   const [tick, setTick] = useState(0);
 
   const userId = user._id;
@@ -112,23 +111,35 @@ export default function LiveRidePage() {
     loadGroupData();
   }, [loadGroupData]);
 
-  // Seed live route trails from saved points when joining/reloading an active ride
+  // Seed last-known member positions from saved points when joining/reloading an active ride
   useEffect(() => {
     if (!activeRide?._id) return;
     let active = true;
     getRidePoints(activeRide._id)
       .then((data) => {
         if (!active || !data?.members) return;
-        const seeded = {};
-        for (const m of data.members) {
-          if (m.points?.length > 0) {
-            seeded[m.userId] = m.points.map((p) => [p.lat, p.lng]);
+        setMembersMap((prev) => {
+          const next = { ...prev };
+          for (const m of data.members) {
+            if (!next[m.userId] && m.points?.length > 0) {
+              const lastPt = m.points[m.points.length - 1];
+              next[m.userId] = {
+                userId: m.userId,
+                displayName: m.displayName,
+                vehicleType: m.vehicleType || 'bike',
+                lat: lastPt.lat,
+                lng: lastPt.lng,
+                speed: lastPt.speed ?? 0,
+                receivedAt: lastPt.receivedAt || lastPt.recordedAt,
+                lastSeen: lastPt.receivedAt ? new Date(lastPt.receivedAt).getTime() : Date.now()
+              };
+            }
           }
-        }
-        setTrails(seeded);
+          return next;
+        });
       })
       .catch(() => {
-        // Non-blocking if route seed fails
+        // Non-blocking if seed fails
       });
 
     getRideMessages(activeRide._id)
@@ -160,18 +171,6 @@ export default function LiveRidePage() {
           lastSeen: data.receivedAt ? new Date(data.receivedAt).getTime() : Date.now()
         }
       }));
-
-      if (typeof data.lat === 'number' && typeof data.lng === 'number') {
-        setTrails((prev) => {
-          const existing = prev[data.userId] || [];
-          const last = existing[existing.length - 1];
-          if (last && last[0] === data.lat && last[1] === data.lng) return prev;
-          return {
-            ...prev,
-            [data.userId]: [...existing, [data.lat, data.lng]]
-          };
-        });
-      }
     };
 
     const handleMemberIdle = (data) => {
@@ -390,16 +389,6 @@ export default function LiveRidePage() {
         lastSeen: Date.now()
       }
     }));
-
-    setTrails((prev) => {
-      const existing = prev[userId] || [];
-      const last = existing[existing.length - 1];
-      if (last && last[0] === pos.lat && last[1] === pos.lng) return prev;
-      return {
-        ...prev,
-        [userId]: [...existing, [pos.lat, pos.lng]]
-      };
-    });
   }, [socket, activeRide, userId, displayName, vehicleType]);
 
   // Deliberately stop sharing -> emit location:stop so others see "Idle" (not Stale)
@@ -929,7 +918,6 @@ export default function LiveRidePage() {
             members={memberList}
             currentUserId={userId}
             selfPosition={selfMember ? { lat: selfMember.lat, lng: selfMember.lng } : null}
-            trails={trails}
             destination={destination}
             plannedRoute={plannedRoute}
             isPickingDestination={isPickingOnMap}

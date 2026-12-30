@@ -82,31 +82,10 @@ function createDestinationIcon(name) {
   });
 }
 
-function splitTrailOnLargeJumps(coords) {
-  if (!Array.isArray(coords) || coords.length < 2) return [];
-  const segments = [];
-  let current = [coords[0]];
-
-  for (let i = 1; i < coords.length; i++) {
-    const [lat1, lng1] = coords[i - 1];
-    const [lat2, lng2] = coords[i];
-    // Rough degree check (~0.5 deg ≈ 55 km): split trail if coordinates jumped cities
-    if (Math.abs(lat2 - lat1) > 0.5 || Math.abs(lng2 - lng1) > 0.5) {
-      if (current.length >= 2) segments.push(current);
-      current = [coords[i]];
-    } else {
-      current.push(coords[i]);
-    }
-  }
-  if (current.length >= 2) segments.push(current);
-  return segments;
-}
-
 export function Map({
   members = [],
   currentUserId,
   selfPosition,
-  trails = {},
   destination = null,
   plannedRoute = null,
   isPickingDestination = false,
@@ -141,18 +120,6 @@ export function Map({
         />
 
         <MapClickPicker enabled={isPickingDestination} onPick={onMapPick} />
-
-        {/* Live route breadcrumb trails per member (dashed grey, split on large teleport jumps) */}
-        {Object.entries(trails).map(([uid, coords]) => {
-          const segments = splitTrailOnLargeJumps(coords);
-          return segments.map((seg, sIdx) => (
-            <Polyline
-              key={`trail-${uid}-${sIdx}`}
-              positions={seg}
-              pathOptions={{ color: '#64748b', weight: 3, opacity: 0.75, dashArray: '6, 8' }}
-            />
-          ));
-        })}
 
         {/* Planned road route to destination (solid blue) */}
         {plannedRoute?.coords && plannedRoute.coords.length >= 2 && (
