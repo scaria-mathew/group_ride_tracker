@@ -115,14 +115,34 @@ export function computeRideBreakdown(points, options = {}) {
     byUser.get(uid).points.push({
       lat: pt.lat,
       lng: pt.lng,
+      accuracy: pt.accuracy ?? null,
       speed: pt.speed,
-      recordedAt: pt.recordedAt
+      recordedAt: pt.recordedAt,
+      receivedAt: pt.receivedAt || null
     });
   }
 
   const members = [];
   let maxDistanceMeters = 0;
   let totalStops = 0;
+  let delaySum = 0;
+  let delayCount = 0;
+  let accSum = 0;
+  let accCount = 0;
+
+  for (const pt of points) {
+    if (pt.recordedAt && pt.receivedAt) {
+      const delay = new Date(pt.receivedAt).getTime() - new Date(pt.recordedAt).getTime();
+      if (Number.isFinite(delay)) {
+        delaySum += Math.max(0, delay);
+        delayCount += 1;
+      }
+    }
+    if (typeof pt.accuracy === 'number' && Number.isFinite(pt.accuracy)) {
+      accSum += pt.accuracy;
+      accCount += 1;
+    }
+  }
 
   for (const entry of byUser.values()) {
     const stats = computeMemberStats(entry.points, options);
@@ -146,6 +166,8 @@ export function computeRideBreakdown(points, options = {}) {
     memberCount: members.length,
     distanceMeters: maxDistanceMeters,
     stopCount: totalStops,
+    avgDelayMs: delayCount > 0 ? Math.round(delaySum / delayCount) : null,
+    avgAccuracyMeters: accCount > 0 ? Math.round((accSum / accCount) * 10) / 10 : null,
     members
   };
 }

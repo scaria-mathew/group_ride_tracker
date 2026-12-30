@@ -370,4 +370,70 @@ router.delete('/rides/:id/destination', auth, async (req, res) => {
   }
 });
 
+/**
+ * Helper: safely quote a CSV field.
+ */
+function csvCell(val) {
+  if (val === null || val === undefined) return '';
+  const str = String(val);
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * GET /api/rides/:id/export.csv — Export saved ride points with timestamps & delayMs.
+ * Approved members of that ride's group only.
+ */
+router.get('/rides/:id/export.csv', auth, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    const ride = await Ride.findById(rideId);
+    if (!ride) {
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    await assertApprovedMember(ride.groupId.toString(), req.user._id);
+
+    const points = await LocationPoint.find({ rideId: ride._id })
+      .sort({ recordedAt: 1 })
+      .populate('userId', 'displayName vehicleType');
+
+    const header = 'rideId,userId,displayName,vehicleType,lat,lng,accuracy,speed,heading,recordedAt,receivedAt,delayMs';
+    const rows = points.map((pt) => {
+      const recMs = pt.recordedAt ? new Date(pt.recordedAt).getTime() : null;
+      const rcvMs = pt.receivedAt ? new Date(pt.receivedAt).getTime() : null;
+      const delayMs = recMs !== null && rcvMs !== null ? rcvMs - recMs : '';
+
+      return [
+        csvCell(ride._id.toString()),
+        csvCell(pt.userId?._id ? pt.userId._id.toString() : pt.userId?.toString()),
+        csvCell(pt.userId?.displayName || 'Rider'),
+        csvCell(pt.userId?.vehicleType || 'bike'),
+        csvCell(pt.lat),
+        csvCell(pt.lng),
+        csvCell(pt.accuracy ?? ''),
+        csvCell(pt.speed ?? ''),
+        csvCell(pt.heading ?? ''),
+        csvCell(pt.recordedAt ? new Date(pt.recordedAt).toISOString() : ''),
+        csvCell(pt.receivedAt ? new Date(pt.receivedAt).toISOString() : ''),
+        csvCell(delayMs)
+      ].join(',');
+    });
+
+    const csv = [header, ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="ride-${ride._id}.csv"`);
+    res.send(csv);
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
 export default router;
