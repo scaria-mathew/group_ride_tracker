@@ -145,17 +145,30 @@ export function Map({
           </Marker>
         )}
 
-        {/* Render markers for each member in the room */}
-        {members.map((member) => {
-          if (!member.lat || !member.lng) return null;
+        {/* Render markers for each member in the room (offset slightly if sharing identical coords) */}
+        {members.map((member, idx) => {
+          if (typeof member.lat !== 'number' || typeof member.lng !== 'number') return null;
           const isSelf = member.userId === currentUserId;
           const isIdle = Boolean(member.isIdle);
           const isStale = !isIdle && (Boolean(member.isStale) || (member.lastSeen && Date.now() - member.lastSeen > 30000));
 
+          // Check if an earlier member is at virtually the same coordinate (e.g. same-PC multi-tab testing)
+          const overlapIndex = members
+            .slice(0, idx)
+            .filter((m) =>
+              typeof m.lat === 'number' &&
+              Math.abs(m.lat - member.lat) < 0.00005 &&
+              Math.abs(m.lng - member.lng) < 0.00005
+            ).length;
+
+          const angle = overlapIndex * (Math.PI / 3);
+          const offsetLat = overlapIndex > 0 ? Math.sin(angle) * 0.00018 : 0;
+          const offsetLng = overlapIndex > 0 ? Math.cos(angle) * 0.00018 : 0;
+
           return (
             <Marker
               key={member.userId}
-              position={[member.lat, member.lng]}
+              position={[member.lat + offsetLat, member.lng + offsetLng]}
               icon={createVehicleIcon(member, isSelf, isStale, isIdle)}
             >
               <Popup>
