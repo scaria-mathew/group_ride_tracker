@@ -557,6 +557,17 @@ export default function LiveRidePage() {
     socket.emit('message:send', { kind, body });
   };
 
+  // Keep latest known origin in a ref so calculateRoute never reads stale {} state
+  // while still NOT re-fetching OSRM on every location:update
+  const latestOriginRef = useRef(null);
+  useEffect(() => {
+    const leaderPos = group?.leaderId ? membersMap[group.leaderId] : null;
+    const candidate = leaderPos || membersMap[userId] || currentPosition || Object.values(membersMap)[0];
+    if (candidate && typeof candidate.lat === 'number' && typeof candidate.lng === 'number') {
+      latestOriginRef.current = { lat: candidate.lat, lng: candidate.lng };
+    }
+  }, [group?.leaderId, membersMap, userId, currentPosition]);
+
   // Fetch road route ONLY when destination changes or on manual Recalculate tap
   const calculateRoute = useCallback(async (destObj, signal) => {
     if (!destObj) {
@@ -565,9 +576,8 @@ export default function LiveRidePage() {
       return;
     }
 
-    const leaderPos = group?.leaderId ? membersMap[group.leaderId] : null;
-    const origin = leaderPos || membersMap[userId] || currentPosition || Object.values(membersMap)[0];
-    if (!origin || typeof origin.lat !== 'number' || typeof origin.lng !== 'number') {
+    const origin = latestOriginRef.current;
+    if (!origin) {
       setRouteError('Share GPS or simulate a position to calculate the road route.');
       return;
     }
@@ -585,9 +595,7 @@ export default function LiveRidePage() {
     } finally {
       setIsLoadingRoute(false);
     }
-  // Intentionally omit membersMap/currentPosition so location updates do NOT re-fetch OSRM
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group?.leaderId, userId]);
+  }, []);
 
   useEffect(() => {
     if (!destination) {
@@ -599,6 +607,22 @@ export default function LiveRidePage() {
     calculateRoute(destination, controller.signal);
     return () => controller.abort();
   }, [destination, calculateRoute]);
+
+  // If destination was set before any GPS position existed, calculate once when first position arrives
+  const hasOrigin = Boolean(
+    (group?.leaderId && membersMap[group.leaderId]?.lat) ||
+    membersMap[userId]?.lat ||
+    currentPosition?.lat ||
+    Object.values(membersMap)[0]?.lat
+  );
+  useEffect(() => {
+    if (destination && hasOrigin && !plannedRoute && !isLoadingRoute) {
+      const controller = new AbortController();
+      calculateRoute(destination, controller.signal);
+      return () => controller.abort();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasOrigin]);
 
   const handleSetDestination = async (destObj) => {
     if (!activeRide) return;
