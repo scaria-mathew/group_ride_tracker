@@ -453,8 +453,8 @@ export default function LiveRidePage() {
       return;
     }
 
-    const baseLat = currentPosition?.lat || 12.9750;
-    const baseLng = currentPosition?.lng || 77.6090;
+    const baseLat = currentPosition?.lat || latestOriginRef.current?.lat || 12.9750;
+    const baseLng = currentPosition?.lng || latestOriginRef.current?.lng || 77.6090;
     let stepCount = 0;
 
     const emitSimulatedPoint = () => {
