@@ -27,6 +27,20 @@ function requestJSON(method, path, body = null, token = null) {
   });
 }
 
+function requestRaw(method, path, token = null) {
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    if (token) headers['x-auth-token'] = token;
+    const req = http.request({ hostname: 'localhost', port: config.port, path, method, headers }, (res) => {
+      let chunks = '';
+      res.on('data', c => chunks += c);
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: chunks }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function runTests() {
@@ -83,6 +97,19 @@ async function runTests() {
   const okRes = await requestJSON('GET', `/api/rides/${ride._id}/messages`, null, leader.token);
   console.assert(okRes.status === 200 && okRes.body.messages.length === 1 && okRes.body.messages[0].body === 'Fuel stop', 'Expected 1 saved message');
   console.log('✓ 4. GET /api/rides/:id/messages enforced permissions (403/200) and returned saved message');
+
+  // 5. GET /api/rides/:id/export.csv permissions, validation, and CSV format
+  const csvPending = await requestRaw('GET', `/api/rides/${ride._id}/export.csv`, pending.token);
+  console.assert(csvPending.status === 403, `Expected 403 on CSV for pending user, got ${csvPending.status}`);
+  const csvBadId = await requestRaw('GET', '/api/rides/bad-id/export.csv', leader.token);
+  console.assert(csvBadId.status === 400, `Expected 400 on bad ride ID, got ${csvBadId.status}`);
+  const csvOk = await requestRaw('GET', `/api/rides/${ride._id}/export.csv`, leader.token);
+  console.assert(csvOk.status === 200, `Expected 200 on CSV export, got ${csvOk.status}`);
+  console.assert(String(csvOk.headers['content-type']).includes('text/csv'), 'Expected text/csv content-type');
+  const csvLines = csvOk.text.trim().split('\n');
+  console.assert(csvLines[0].startsWith('rideId,userId,displayName,vehicleType,lat,lng,accuracy,speed,heading,recordedAt,receivedAt,delayMs'), 'CSV header mismatch');
+  console.assert(csvLines.length >= 2, 'Expected at least 1 data row in CSV');
+  console.log('✓ 5. GET /api/rides/:id/export.csv enforced permissions and exported valid CSV with delayMs');
 
   await requestJSON('POST', `/api/rides/${ride._id}/end`, null, leader.token);
   ls.disconnect();

@@ -6,7 +6,7 @@ A web application designed for motorcycle riders and road vehicles traveling in 
 
 ---
 
-## Current Status: Milestone 2 (M2 Groups and Roles) Complete
+## Current Status: Milestone 4 Complete (All Milestones Done)
 
 - [x] **M1 Prototype:** Express backend with Socket.IO, MongoDB connected via Mongoose, Leaflet map with OpenStreetMap tiles, live GPS location sharing (`useGeolocation`), simulated movement testing mode, and real-time multi-client updates.
 - [x] **M2 Groups and Roles:** Profile creation (Bike / Car) with token auth, group creation with random 6-character code, rate-limited join requests with waiting-for-approval screen, leader-only approve/reject/remove, leave group, ride start/end, GPS sharing consent screen, last-known position seeding on join, and server-enforced permission checks.
@@ -15,7 +15,11 @@ A web application designed for motorcycle riders and road vehicles traveling in 
   - Simple SOS end-to-end (3 s hold button, group-only disclaimer, "I'm coming" acknowledgement, server-enforced sender/leader resolve).
   - Ride history & route view (saved routes per member on Leaflet map with distance, duration, stops, and earlier rides list).
   - Destination & planned road route (Section 7a): leader-only destination search/map-pick, solid blue OSRM route vs. dashed grey breadcrumb trail.
-- [ ] **M4 Quick Messages & Deployment:** One-tap glanceable messages, CSV performance export, production hosting on Render/Railway.
+- [x] **M4 Quick Messages, Evaluation & Deployment:**
+  - Live route breadcrumb trail on the active map.
+  - One-tap quick messages (`Need a break`, `Fuel stop`, `Slow down`, `Wait for me`, `All OK`, `Turn back?`) shown as chat bubbles with inline SOS notices and moving-rider typing block (`speed > 5 m/s`).
+  - Evaluation metrics (average update delay `ms` and GPS accuracy `m`) and CSV export (`GET /api/rides/:id/export.csv` + **Export CSV** button on HistoryPage).
+  - Production single-app deployment config for Render/Railway.
 
 ---
 
