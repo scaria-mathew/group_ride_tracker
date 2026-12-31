@@ -16,6 +16,9 @@ import ChatModal from '../components/ChatModal.jsx';
 import DestinationPicker from '../components/DestinationPicker.jsx';
 import './LiveRidePage.css';
 
+// Single constant for GPS & simulator update interval (test 2000, 4000, 5000, 10000 ms)
+const LOCATION_UPDATE_INTERVAL_MS = Number(import.meta.env.VITE_LOCATION_INTERVAL_MS) || 4000;
+
 /**
  * Format how long ago a timestamp was (e.g. "just now", "12s ago", "2m ago").
  */
@@ -423,7 +426,7 @@ export default function LiveRidePage() {
   const { currentPosition, error: geoError } = useGeolocation({
     enabled: isSharingLocation && !isSimulating,
     onLocationUpdate: handleLocationEmit,
-    intervalMs: 4000
+    intervalMs: LOCATION_UPDATE_INTERVAL_MS
   });
 
   // Simulation mode with distance offset from leader (m) and speed (m/s)
@@ -472,9 +475,9 @@ export default function LiveRidePage() {
       });
     };
 
-    // Emit immediately on start, then every 4 seconds
+    // Emit immediately on start, then at LOCATION_UPDATE_INTERVAL_MS
     emitSimulatedPoint();
-    simIntervalRef.current = setInterval(emitSimulatedPoint, 4000);
+    simIntervalRef.current = setInterval(emitSimulatedPoint, LOCATION_UPDATE_INTERVAL_MS);
 
     return () => {
       if (simIntervalRef.current) clearInterval(simIntervalRef.current);
