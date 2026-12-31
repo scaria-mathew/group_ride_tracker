@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination } from '../api.js';
+import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination, uploadLocationBatch } from '../api.js';
 import { fetchOsrmRoute } from '../services/routing.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
@@ -67,6 +67,7 @@ export default function LiveRidePage() {
   const [isLoadingRoute, setIsLoadingRoute] = useState(false);
   const [showDestPicker, setShowDestPicker] = useState(false);
   const [isPickingOnMap, setIsPickingOnMap] = useState(false);
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -365,9 +366,9 @@ export default function LiveRidePage() {
   }, [socket, isConnected, groupId, activeRide, userId, displayName, vehicleType]);
 
   const handleLocationEmit = useCallback((pos) => {
-    if (!socket || !activeRide) return;
+    if (!activeRide) return;
 
-    socket.emit('location:update', {
+    const pointPayload = {
       rideId: activeRide._id,
       lat: pos.lat,
       lng: pos.lng,
@@ -375,7 +376,22 @@ export default function LiveRidePage() {
       speed: pos.speed,
       heading: pos.heading,
       sentAt: pos.sentAt
-    });
+    };
+
+    if (socket && isConnected) {
+      socket.emit('location:update', pointPayload);
+    } else {
+      // Buffer point in localStorage during signal loss (max 500 points)
+      try {
+        const key = `grt_offline_points_${activeRide._id}`;
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        const updated = [...existing, pointPayload].slice(-500);
+        localStorage.setItem(key, JSON.stringify(updated));
+        setOfflineQueueCount(updated.length);
+      } catch {
+        // ignore storage quota errors
+      }
+    }
 
     setMembersMap((prev) => ({
       ...prev,
@@ -392,7 +408,32 @@ export default function LiveRidePage() {
         lastSeen: Date.now()
       }
     }));
-  }, [socket, activeRide, userId, displayName, vehicleType]);
+  }, [socket, isConnected, activeRide, userId, displayName, vehicleType]);
+
+  // Flush any offline-buffered points when socket reconnects
+  useEffect(() => {
+    if (!isConnected || !activeRide?._id) return;
+    const key = `grt_offline_points_${activeRide._id}`;
+    let queued = [];
+    try {
+      queued = JSON.parse(localStorage.getItem(key) || '[]');
+    } catch {
+      queued = [];
+    }
+    if (!Array.isArray(queued) || queued.length === 0) {
+      setOfflineQueueCount(0);
+      return;
+    }
+
+    uploadLocationBatch(activeRide._id, queued)
+      .then(() => {
+        localStorage.removeItem(key);
+        setOfflineQueueCount(0);
+      })
+      .catch(() => {
+        // Keep queue for next reconnect attempt
+      });
+  }, [isConnected, activeRide?._id]);
 
   // Deliberately stop sharing -> emit location:stop so others see "Idle" (not Stale)
   const stopSharingAsIdle = useCallback(() => {
@@ -743,6 +784,12 @@ export default function LiveRidePage() {
           {(isSharingLocation || isSimulating) && (
             <span className="badge badge-sharing">
               📡 Sharing GPS
+            </span>
+          )}
+
+          {offlineQueueCount > 0 && (
+            <span className="badge badge-disconnected">
+              📦 {offlineQueueCount} queued offline
             </span>
           )}
 

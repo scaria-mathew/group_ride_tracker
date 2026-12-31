@@ -323,3 +323,19 @@ export async function downloadRideCsv(rideId) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * POST /api/rides/:id/points/batch — upload buffered offline GPS points on reconnect
+ */
+export async function uploadLocationBatch(rideId, points) {
+  const res = await fetch(`${API_BASE}/rides/${rideId}/points/batch`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ points })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to upload offline points');
+  }
+  return res.json();
+}
