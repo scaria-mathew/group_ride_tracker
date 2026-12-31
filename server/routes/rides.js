@@ -436,4 +436,60 @@ router.get('/rides/:id/export.csv', auth, async (req, res) => {
   }
 });
 
+/**
+ * POST /api/rides/:id/points/batch — Upload buffered offline GPS points in a batch.
+ * Approved members of that ride's group only. Max 500 points per request.
+ */
+router.post('/rides/:id/points/batch', auth, sanitizeBody, async (req, res) => {
+  try {
+    const { id: rideId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(rideId)) {
+      return res.status(400).json({ error: 'Invalid ride ID' });
+    }
+
+    const ride = await Ride.findById(rideId);
+    if (!ride) {
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    await assertApprovedMember(ride.groupId.toString(), req.user._id);
+
+    const { points } = req.body;
+    if (!Array.isArray(points) || points.length === 0 || points.length > 500) {
+      return res.status(400).json({ error: 'points must be a non-empty array (max 500)' });
+    }
+
+    const receivedAt = new Date();
+    const docs = [];
+
+    for (const pt of points) {
+      if (
+        !pt ||
+        typeof pt.lat !== 'number' || !Number.isFinite(pt.lat) ||
+        typeof pt.lng !== 'number' || !Number.isFinite(pt.lng)
+      ) {
+        return res.status(400).json({ error: 'Each point must have finite numeric lat and lng' });
+      }
+
+      docs.push({
+        rideId: ride._id,
+        userId: req.user._id,
+        lat: pt.lat,
+        lng: pt.lng,
+        accuracy: typeof pt.accuracy === 'number' ? pt.accuracy : null,
+        speed: typeof pt.speed === 'number' ? pt.speed : null,
+        heading: typeof pt.heading === 'number' ? pt.heading : null,
+        recordedAt: pt.sentAt ? new Date(pt.sentAt) : receivedAt,
+        receivedAt
+      });
+    }
+
+    await LocationPoint.insertMany(docs);
+    res.status(201).json({ savedCount: docs.length });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
 export default router;
