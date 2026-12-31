@@ -39,9 +39,18 @@ function createVehicleIcon(member, isSelf = false, isStale = false, isIdle = fal
 }
 
 // Controller component to center map on user coordinates (or group member if self not sharing yet)
-function MapRecenterController({ center, fallbackCenter, autoFollow }) {
+// Also switches to Free-pan automatically when the user drags the map.
+function MapRecenterController({ center, fallbackCenter, autoFollow, onUserDrag }) {
   const map = useMap();
   const hasCenteredFallbackRef = React.useRef(false);
+
+  useMapEvents({
+    dragstart() {
+      if (autoFollow && onUserDrag) {
+        onUserDrag();
+      }
+    }
+  });
 
   useEffect(() => {
     if (center && autoFollow) {
@@ -52,6 +61,48 @@ function MapRecenterController({ center, fallbackCenter, autoFollow }) {
     }
   }, [center, fallbackCenter, autoFollow, map]);
   return null;
+}
+
+// Custom +/- zoom and Follow/Free-pan controls placed cleanly on the right side
+function MapControlsOverlay({ autoFollow, onToggleFollow, hasSelfPosition }) {
+  const map = useMap();
+
+  return (
+    <div className="map-controls-stack">
+      <div className="map-zoom-group">
+        <button
+          type="button"
+          className="map-ctrl-btn"
+          onClick={() => map.zoomIn()}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          +
+        </button>
+        <div className="map-ctrl-divider" />
+        <button
+          type="button"
+          className="map-ctrl-btn"
+          onClick={() => map.zoomOut()}
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
+          −
+        </button>
+      </div>
+
+      {hasSelfPosition && (
+        <button
+          type="button"
+          className={`map-follow-btn ${autoFollow ? 'map-follow-active' : ''}`}
+          onClick={onToggleFollow}
+          title={autoFollow ? 'Map follows your GPS (click for Free pan)' : 'Free pan (click to Follow GPS)'}
+        >
+          {autoFollow ? 'Following' : 'Free pan'}
+        </button>
+      )}
+    </div>
+  );
 }
 
 // Handles tap-on-map destination picking
@@ -106,6 +157,7 @@ export function Map({
       <MapContainer
         center={defaultCenter}
         zoom={16}
+        zoomControl={false}
         scrollWheelZoom={true}
       >
         <TileLayer
@@ -117,6 +169,13 @@ export function Map({
           center={selfPosition ? [selfPosition.lat, selfPosition.lng] : null}
           fallbackCenter={fallbackCenter}
           autoFollow={autoFollow}
+          onUserDrag={() => setAutoFollow(false)}
+        />
+
+        <MapControlsOverlay
+          autoFollow={autoFollow}
+          onToggleFollow={() => setAutoFollow((f) => !f)}
+          hasSelfPosition={Boolean(selfPosition)}
         />
 
         <MapClickPicker enabled={isPickingDestination} onPick={onMapPick} />
@@ -187,16 +246,6 @@ export function Map({
           );
         })}
       </MapContainer>
-
-      {selfPosition && (
-        <button
-          className="map-recenter-btn"
-          onClick={() => setAutoFollow(true)}
-          title="Recenter map on your position"
-        >
-          🎯 Recenter
-        </button>
-      )}
     </div>
   );
 }

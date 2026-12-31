@@ -20,7 +20,7 @@ import './LiveRidePage.css';
 const LOCATION_UPDATE_INTERVAL_MS = Number(import.meta.env.VITE_LOCATION_INTERVAL_MS) || 4000;
 
 /**
- * Format how long ago a timestamp was (e.g. "just now", "12s ago", "2m ago").
+ * Format how long ago a timestamp was (e.g. "just now", "12s ago", "2m ago", "2h 15m ago").
  */
 function formatLastSeen(timestampMs) {
   if (!timestampMs) return 'waiting';
@@ -28,7 +28,10 @@ function formatLastSeen(timestampMs) {
   if (diffSec < 5) return 'just now';
   if (diffSec < 60) return `${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);
-  return `${diffMin}m ago`;
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const hrs = Math.floor(diffMin / 60);
+  const remMin = diffMin % 60;
+  return remMin > 0 ? `${hrs}h ${remMin}m ago` : `${hrs}h ago`;
 }
 
 /**
@@ -71,6 +74,7 @@ export default function LiveRidePage() {
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
+  const [showTestMode, setShowTestMode] = useState(false);
   const [simOffsetMeters, setSimOffsetMeters] = useState(0);
   const [simSpeedMps, setSimSpeedMps] = useState(8.5);
   const [membersMap, setMembersMap] = useState({});
@@ -778,18 +782,19 @@ export default function LiveRidePage() {
         <div className="header-badges">
           <span className={`badge ${isConnected ? 'badge-connected' : 'badge-disconnected'}`}>
             <span className="status-dot"></span>
-            {isConnected ? 'Connected' : 'Disconnected'}
+            {isConnected ? 'Live' : 'Offline'}
           </span>
 
           {(isSharingLocation || isSimulating) && (
             <span className="badge badge-sharing">
-              📡 Sharing GPS
+              <span className="status-dot"></span>
+              Sharing GPS
             </span>
           )}
 
           {offlineQueueCount > 0 && (
             <span className="badge badge-disconnected">
-              📦 {offlineQueueCount} queued offline
+              {offlineQueueCount} queued offline
             </span>
           )}
 
@@ -798,7 +803,7 @@ export default function LiveRidePage() {
             className="btn btn-secondary members-header-btn"
             onClick={() => setShowMembersModal(true)}
           >
-            👥 Members ({approvedMembers.length})
+            Members ({approvedMembers.length})
           </button>
 
           {isLeader && (
@@ -829,29 +834,8 @@ export default function LiveRidePage() {
                   }
                 }}
               >
-                {isSharingLocation ? '⏹️ Stop GPS Sharing' : '📍 Share Real GPS'}
+                {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
               </button>
-
-              {!isSimulating ? (
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setIsSharingLocation(false);
-                    setIsSimulating(true);
-                  }}
-                >
-                  🧪 Simulate Movement
-                </button>
-              ) : (
-                <>
-                  <button className="btn btn-danger" onClick={stopSharingAsIdle}>
-                    ⏹️ Stop Sharing (Idle)
-                  </button>
-                  <button className="btn btn-secondary" onClick={simulateSignalLoss}>
-                    📵 Simulate Signal Loss
-                  </button>
-                </>
-              )}
 
               {isLeader && (
                 <button
@@ -859,37 +843,73 @@ export default function LiveRidePage() {
                   className="btn btn-secondary"
                   onClick={() => setShowDestPicker(true)}
                 >
-                  🏁 {destination ? 'Change destination' : 'Set destination'}
+                  {destination ? 'Change destination' : 'Set destination'}
                 </button>
               )}
+
+              <button
+                type="button"
+                className={`btn btn-secondary ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
+                onClick={() => setShowTestMode((v) => !v)}
+              >
+                {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
+              </button>
             </div>
 
-            {/* Simulator test parameters (distance offset from leader + speed) */}
-            <div className="sim-params-row">
-              <label className="sim-param">
-                <span>Offset from leader (m):</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="50"
-                  value={simOffsetMeters}
-                  onChange={(e) => setSimOffsetMeters(e.target.value)}
-                />
-              </label>
-              <label className="sim-param">
-                <span>Speed (m/s):</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={simSpeedMps}
-                  onChange={(e) => setSimSpeedMps(e.target.value)}
-                />
-              </label>
-            </div>
+            {/* Collapsible Simulator / Test Controls */}
+            {(showTestMode || isSimulating) && (
+              <div className="test-mode-panel">
+                <div className="controls-actions">
+                  {!isSimulating ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setIsSharingLocation(false);
+                        setIsSimulating(true);
+                      }}
+                    >
+                      Simulate Movement
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="btn btn-danger" onClick={stopSharingAsIdle}>
+                        Stop Sharing (Idle)
+                      </button>
+                      <button type="button" className="btn btn-secondary" onClick={simulateSignalLoss}>
+                        Simulate Signal Loss
+                      </button>
+                    </>
+                  )}
+                </div>
 
-            {geoError && <div className="error-banner">⚠️ {geoError}</div>}
-            {wakeLockNotice && <div className="wakelock-notice">ℹ️ {wakeLockNotice}</div>}
+                <div className="sim-params-row">
+                  <label className="sim-param">
+                    <span>Offset from leader (m):</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={simOffsetMeters}
+                      onChange={(e) => setSimOffsetMeters(e.target.value)}
+                    />
+                  </label>
+                  <label className="sim-param">
+                    <span>Speed (m/s):</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={simSpeedMps}
+                      onChange={(e) => setSimSpeedMps(e.target.value)}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {geoError && <div className="error-banner">{geoError}</div>}
+            {wakeLockNotice && <div className="wakelock-notice">{wakeLockNotice}</div>}
           </div>
 
           <AlertBanner alerts={activeAlerts} />
@@ -910,7 +930,7 @@ export default function LiveRidePage() {
           {destination && (
             <div className="floating-card dest-route-banner">
               <div className="dest-route-info">
-                <strong>🏁 {destination.name}</strong>
+                <strong>{destination.name}</strong>
                 <span className="dest-route-meta">
                   {isLoadingRoute
                     ? 'Calculating road route…'
@@ -921,11 +941,13 @@ export default function LiveRidePage() {
               </div>
               <button
                 type="button"
-                className="btn-banner-reject"
+                className="btn-route-refresh"
                 onClick={() => calculateRoute(destination)}
                 disabled={isLoadingRoute}
+                aria-label="Recalculate route"
+                title="Recalculate road route"
               >
-                Recalculate
+                ↻
               </button>
             </div>
           )}
@@ -939,7 +961,7 @@ export default function LiveRidePage() {
               {pendingRequests.map((reqUser) => (
                 <div key={reqUser.userId} className="join-request-banner-row">
                   <span className="join-request-banner-name">
-                    {reqUser.vehicleType === 'car' ? '🚗' : '🏍️'} <strong>{reqUser.displayName}</strong> wants to join
+                    <strong>{reqUser.displayName}</strong> ({reqUser.vehicleType === 'car' ? 'Car' : 'Bike'}) wants to join
                   </span>
                   <div className="join-request-banner-actions">
                     <button
@@ -1009,13 +1031,13 @@ export default function LiveRidePage() {
                 const isStale = !isIdle && (Boolean(m.isStale) || (m.lastSeen && Date.now() - m.lastSeen > 30000));
                 return (
                   <div key={m.userId} className={`member-chip ${isStale ? 'member-chip-stale' : ''}`}>
-                    <span className="member-chip-icon">
-                      {m.vehicleType === 'car' ? '🚗' : '🏍️'}
+                    <span className="member-chip-vehicle">
+                      {m.vehicleType === 'car' ? 'Car' : 'Bike'}
                     </span>
                     <span className="member-chip-name">
                       {m.displayName} {m.userId === userId && '(You)'}
                     </span>
-                    <span style={{ color: 'var(--color-text-muted)' }}>
+                    <span className="member-chip-meta">
                       {isIdle
                         ? 'Idle (not sharing)'
                         : isStale
