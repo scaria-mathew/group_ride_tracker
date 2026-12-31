@@ -111,6 +111,26 @@ async function runTests() {
   console.assert(csvLines.length >= 2, 'Expected at least 1 data row in CSV');
   console.log('✓ 5. GET /api/rides/:id/export.csv enforced permissions and exported valid CSV with delayMs');
 
+  // 5b. POST /api/rides/:id/points/batch (offline buffering upload)
+  const batchPending = await requestJSON('POST', `/api/rides/${ride._id}/points/batch`, {
+    points: [{ lat: 10.0, lng: 76.0 }]
+  }, pending.token);
+  console.assert(batchPending.status === 403, `Expected 403 on batch for pending user, got ${batchPending.status}`);
+
+  const batchBad = await requestJSON('POST', `/api/rides/${ride._id}/points/batch`, {
+    points: [{ lat: 'bad', lng: 76.0 }]
+  }, leader.token);
+  console.assert(batchBad.status === 400, `Expected 400 on invalid batch point, got ${batchBad.status}`);
+
+  const batchOk = await requestJSON('POST', `/api/rides/${ride._id}/points/batch`, {
+    points: [
+      { lat: 10.001, lng: 76.001, speed: 6, sentAt: new Date(Date.now() - 8000).toISOString() },
+      { lat: 10.002, lng: 76.002, speed: 7, sentAt: new Date(Date.now() - 4000).toISOString() }
+    ]
+  }, leader.token);
+  console.assert(batchOk.status === 201 && batchOk.body.savedCount === 2, 'Expected 201 with savedCount=2');
+  console.log('✓ 5b. POST /api/rides/:id/points/batch enforced permissions and saved 2 offline points');
+
   await requestJSON('POST', `/api/rides/${ride._id}/end`, null, leader.token);
   ls.disconnect();
   rs.disconnect();

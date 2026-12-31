@@ -18,6 +18,7 @@ A web application designed for motorcycle riders and road vehicles traveling in 
 - [x] **M4 Quick Messages, Evaluation & Deployment:**
   - One-tap quick messages (`Need a break`, `Fuel stop`, `Slow down`, `Wait for me`, `All OK`, `Turn back?`) shown as chat bubbles with inline SOS notices and moving-rider typing block (`speed > 5 m/s`).
   - Evaluation metrics (average update delay `ms` and GPS accuracy `m`) and CSV export (`GET /api/rides/:id/export.csv` + **Export CSV** button on HistoryPage).
+  - Offline location buffering: queues unsent GPS points in `localStorage` during signal loss and batch-uploads via `POST /api/rides/:id/points/batch` on reconnect.
   - Production single-app deployment config ready for Render/Railway (deploy when ready).
 
 ---
