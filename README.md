@@ -14,12 +14,11 @@ A web application designed for motorcycle riders and road vehicles traveling in 
   - Stopped (1.5 m/s, 180 s) and Fell Behind (1500 m from leader, 60 s) alerts with server timer, recovery (`alert:cleared`), stale markers (30 s), Wake Lock, and mid-ride Members sheet.
   - Simple SOS end-to-end (3 s hold button, group-only disclaimer, "I'm coming" acknowledgement, server-enforced sender/leader resolve).
   - Ride history & route view (saved routes per member on Leaflet map with distance, duration, stops, and earlier rides list).
-  - Destination & planned road route (Section 7a): leader-only destination search/map-pick, solid blue OSRM route vs. dashed grey breadcrumb trail.
+  - Destination & planned road route (Section 7a): leader-only destination search/map-pick and solid blue OSRM road route with distance and ETA.
 - [x] **M4 Quick Messages, Evaluation & Deployment:**
-  - Live route breadcrumb trail on the active map.
   - One-tap quick messages (`Need a break`, `Fuel stop`, `Slow down`, `Wait for me`, `All OK`, `Turn back?`) shown as chat bubbles with inline SOS notices and moving-rider typing block (`speed > 5 m/s`).
   - Evaluation metrics (average update delay `ms` and GPS accuracy `m`) and CSV export (`GET /api/rides/:id/export.csv` + **Export CSV** button on HistoryPage).
-  - Production single-app deployment config for Render/Railway.
+  - Production single-app deployment config ready for Render/Railway (deploy when ready).
 
 ---
 
