@@ -83,6 +83,9 @@ export default function LiveRidePage() {
   const [membersMap, setMembersMap] = useState({});
   const [tick, setTick] = useState(0);
   const [wasRemoved, setWasRemoved] = useState(false);
+  const [isEditingHeaderName, setIsEditingHeaderName] = useState(false);
+  const [headerNameInput, setHeaderNameInput] = useState('');
+  const [isSavingHeaderName, setIsSavingHeaderName] = useState(false);
 
   const userId = user._id;
   const displayName = user.displayName;
@@ -846,7 +849,58 @@ export default function LiveRidePage() {
       {/* Top Header */}
       <header className="prototype-header">
         <div className="header-title-group">
-          <h1>{group ? group.name : 'Live Ride'}</h1>
+          {isEditingHeaderName ? (
+            <form
+              className="header-rename-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const trimmed = headerNameInput.trim();
+                if (trimmed.length < 2 || trimmed.length > 50) return;
+                setIsSavingHeaderName(true);
+                try {
+                  await handleRenameGroup(trimmed);
+                  setIsEditingHeaderName(false);
+                } finally {
+                  setIsSavingHeaderName(false);
+                }
+              }}
+            >
+              <input
+                type="text"
+                className="header-rename-input"
+                value={headerNameInput}
+                onChange={(e) => setHeaderNameInput(e.target.value)}
+                maxLength={50}
+                autoFocus
+              />
+              <button type="submit" className="btn-header-rename" disabled={isSavingHeaderName}>
+                {isSavingHeaderName ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="btn-header-rename"
+                onClick={() => setIsEditingHeaderName(false)}
+              >
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <div className="header-title-row">
+              <h1>{group ? group.name : 'Live Ride'}</h1>
+              {isLeader && group && (
+                <button
+                  type="button"
+                  className="btn-header-rename"
+                  onClick={() => {
+                    setHeaderNameInput(group.name || '');
+                    setIsEditingHeaderName(true);
+                  }}
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+          )}
           <span className="header-subtitle">
             {displayName} ({vehicleType === 'car' ? 'Car' : 'Bike'})
             {group?.code ? ` • Code: ${group.code}` : ''} &bull; Ride Active
