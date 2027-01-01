@@ -248,3 +248,39 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
 }
+
+.message-toast-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: 100%;
+  text-align: left;
+  border-left: 4px solid #0d7c66;
+  cursor: pointer;
+  animation: toastSlideDown 0.2s ease-out;
+}
+
+.message-toast-sender {
+  font-weight: 700;
+  color: #0d7c66;
+  white-space: nowrap;
+}
+
+.message-toast-body {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes toastSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

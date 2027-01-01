@@ -13,6 +13,7 @@ import MembersModal from '../components/MembersModal.jsx';
 import SosButton from '../components/SosButton.jsx';
 import SosOverlay from '../components/SosOverlay.jsx';
 import ChatModal from '../components/ChatModal.jsx';
+import QuickChatFab from '../components/QuickChatFab.jsx';
 import DestinationPicker from '../components/DestinationPicker.jsx';
 import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
 import RemovedNoticeCard from '../components/RemovedNoticeCard.jsx';
@@ -86,6 +87,14 @@ export default function LiveRidePage() {
   const [isEditingHeaderName, setIsEditingHeaderName] = useState(false);
   const [headerNameInput, setHeaderNameInput] = useState('');
   const [isSavingHeaderName, setIsSavingHeaderName] = useState(false);
+  const [messageToast, setMessageToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const userId = user._id;
   const displayName = user.displayName;
@@ -328,6 +337,19 @@ export default function LiveRidePage() {
         return [...prev, msg];
       });
       setUnreadChatCount((c) => (showChatModal ? 0 : c + 1));
+
+      // Show brief pop-up toast for incoming messages from other riders
+      if (msg.userId !== userId && !showChatModal) {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setMessageToast({
+          id: msg._id,
+          displayName: msg.displayName,
+          body: msg.body
+        });
+        toastTimerRef.current = setTimeout(() => {
+          setMessageToast(null);
+        }, 4500);
+      }
     };
 
     const handleMessageError = (data) => {
@@ -1050,6 +1072,21 @@ export default function LiveRidePage() {
 
           <AlertBanner alerts={activeAlerts} />
 
+          {messageToast && (
+            <button
+              type="button"
+              className="floating-card message-toast-banner"
+              onClick={() => {
+                setMessageToast(null);
+                setShowChatModal(true);
+                setUnreadChatCount(0);
+              }}
+            >
+              <span className="message-toast-sender">💬 {messageToast.displayName}:</span>
+              <span className="message-toast-body">{messageToast.body}</span>
+            </button>
+          )}
+
           {isPickingOnMap && (
             <div className="floating-card dest-pick-banner">
               <span>Tap anywhere on the map to set the destination</span>
@@ -1135,20 +1172,15 @@ export default function LiveRidePage() {
             memberCount={approvedMembers.length}
             onTriggerSos={handleTriggerSos}
           />
-          <button
-            type="button"
-            className="chat-floating-btn"
-            onClick={() => {
+          <QuickChatFab
+            unreadCount={unreadChatCount}
+            onOpenChat={() => {
+              setMessageToast(null);
               setShowChatModal(true);
               setUnreadChatCount(0);
             }}
-            aria-label="Open group chat"
-          >
-            💬
-            {unreadChatCount > 0 && (
-              <span className="chat-unread-badge">{unreadChatCount}</span>
-            )}
-          </button>
+            onSendQuickMessage={handleSendMessage}
+          />
         </div>
 
         {/* Bottom Members Drawer */}

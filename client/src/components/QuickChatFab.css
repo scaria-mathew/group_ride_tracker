@@ -1,0 +1,75 @@
+.quick-chat-fab-wrap {
+  position: absolute;
+  right: 16px;
+  bottom: 68px;
+  z-index: 1002;
+  touch-action: none;
+  user-select: none;
+}
+
+.quick-chat-fab-wrap .chat-floating-btn {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  touch-action: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.quick-chat-fab-wrap .chat-floating-btn.is-holding {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(13, 124, 102, 0.25), var(--shadow-md);
+}
+
+.quick-chat-fan {
+  position: absolute;
+  right: 66px;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  animation: quickFanSlideIn 0.18s ease-out forwards;
+}
+
+@keyframes quickFanSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.quick-chat-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.quick-chat-pill {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 9px 16px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.quick-chat-pill.is-highlighted {
+  background: #0d7c66;
+  color: #ffffff;
+  border-color: #0d7c66;
+  transform: translateX(-6px) scale(1.06);
+}
