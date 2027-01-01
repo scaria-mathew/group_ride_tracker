@@ -89,6 +89,7 @@ export default function LiveRidePage() {
   const [headerNameInput, setHeaderNameInput] = useState('');
   const [isSavingHeaderName, setIsSavingHeaderName] = useState(false);
   const [messageToast, setMessageToast] = useState(null);
+  const [wakeLockDismissed, setWakeLockDismissed] = useState(false);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
@@ -1068,7 +1069,19 @@ export default function LiveRidePage() {
             )}
 
             {geoError && <div className="error-banner">{geoError}</div>}
-            {wakeLockNotice && <div className="wakelock-notice">{wakeLockNotice}</div>}
+            {wakeLockNotice && !wakeLockDismissed && (
+              <div className="wakelock-notice">
+                <span>{wakeLockNotice}</span>
+                <button
+                  type="button"
+                  className="btn-notice-dismiss"
+                  onClick={() => setWakeLockDismissed(true)}
+                  aria-label="Dismiss notice"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
           </div>
 
           <AlertBanner alerts={activeAlerts} />

@@ -285,12 +285,36 @@
   }
 }
 
+.wakelock-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  margin-top: 6px;
+}
+
+.btn-notice-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
 /* Mobile-first compact fit so header, map, and members drawer all fit in 100dvh */
 @media (max-width: 640px) {
   .prototype-header {
-    padding: 8px 12px;
+    padding: 6px 10px;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
   }
 
   .header-title-group {
@@ -298,25 +322,49 @@
   }
 
   .header-title-group h1 {
-    font-size: 16px;
+    font-size: 15px;
+  }
+
+  .header-subtitle {
+    font-size: 11px;
   }
 
   .header-badges {
     width: 100%;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 5px;
+  }
+
+  .badge {
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+
+  .badge-sharing {
+    display: none;
   }
 
   .end-ride-header-btn,
   .members-header-btn {
-    min-height: 30px;
-    padding: 3px 10px;
+    min-height: 26px;
+    padding: 2px 8px;
     font-size: 11px;
   }
 
+  .floating-controls {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .floating-card {
+    padding: 6px 10px;
+  }
+
   .controls-actions .btn {
-    min-height: 34px;
-    padding: 4px 12px;
+    min-height: 30px;
+    padding: 3px 10px;
     font-size: 12px;
   }
 }

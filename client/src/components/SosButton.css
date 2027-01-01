@@ -1,10 +1,10 @@
 .sos-floating-btn {
   position: absolute;
   right: 16px;
-  bottom: 132px;
+  bottom: 146px;
   z-index: 1001;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 3px solid #ffffff;
   background-color: var(--color-danger);
