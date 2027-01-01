@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import {
   getGroup,
+  updateGroupName,
   approveMember,
   removeMember,
   leaveGroup,
@@ -39,6 +40,9 @@ export default function LobbyPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isStartingRide, setIsStartingRide] = useState(false);
   const [wasRemoved, setWasRemoved] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editNameValue, setEditNameValue] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
 
   const loadGroup = useCallback(async () => {
     try {
@@ -110,16 +114,23 @@ export default function LobbyPage() {
       navigate(`/ride/${groupId}`, { replace: true });
     };
 
+    const handleGroupUpdated = (data) => {
+      if (data.groupId !== groupId) return;
+      setGroup((prev) => (prev ? { ...prev, name: data.name } : prev));
+    };
+
     socket.on('member:request', handleMemberRequest);
     socket.on('member:approved', handleMemberApproved);
     socket.on('member:removed', handleMemberRemoved);
     socket.on('ride:started', handleRideStarted);
+    socket.on('group:updated', handleGroupUpdated);
 
     return () => {
       socket.off('member:request', handleMemberRequest);
       socket.off('member:approved', handleMemberApproved);
       socket.off('member:removed', handleMemberRemoved);
       socket.off('ride:started', handleRideStarted);
+      socket.off('group:updated', handleGroupUpdated);
     };
   }, [socket, groupId, user._id, navigate, loadGroup]);
 
@@ -220,6 +231,26 @@ export default function LobbyPage() {
     );
   }
 
+  const handleSaveGroupName = async (e) => {
+    e.preventDefault();
+    const trimmed = editNameValue.trim();
+    if (trimmed.length < 2 || trimmed.length > 50) {
+      setError('Group name must be between 2 and 50 characters.');
+      return;
+    }
+    setIsSavingName(true);
+    setError('');
+    try {
+      const data = await updateGroupName(groupId, trimmed);
+      setGroup((prev) => (prev ? { ...prev, name: data.group.name } : prev));
+      setIsEditingName(false);
+    } catch (err) {
+      setError(err.message || 'Failed to rename group.');
+    } finally {
+      setIsSavingName(false);
+    }
+  };
+
   return (
     <div className="lobby-page">
       {showSettings && (
@@ -235,7 +266,44 @@ export default function LobbyPage() {
         <div className="lobby-topbar">
           <div>
             <span className="lobby-eyebrow">Group</span>
-            <h1 className="lobby-title">{group.name}</h1>
+            {isEditingName ? (
+              <form className="lobby-rename-form" onSubmit={handleSaveGroupName}>
+                <input
+                  type="text"
+                  className="lobby-rename-input"
+                  value={editNameValue}
+                  onChange={(e) => setEditNameValue(e.target.value)}
+                  maxLength={50}
+                  autoFocus
+                />
+                <button type="submit" className="btn-rename-inline" disabled={isSavingName}>
+                  {isSavingName ? 'Saving…' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-rename-inline"
+                  onClick={() => setIsEditingName(false)}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div className="lobby-title-row">
+                <h1 className="lobby-title">{group.name}</h1>
+                {isLeader && (
+                  <button
+                    type="button"
+                    className="btn-rename-inline"
+                    onClick={() => {
+                      setEditNameValue(group.name);
+                      setIsEditingName(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <button
             type="button"

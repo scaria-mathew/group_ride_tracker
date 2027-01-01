@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination, uploadLocationBatch } from '../api.js';
+import { getGroup, updateGroupName, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination, uploadLocationBatch } from '../api.js';
 import { fetchOsrmRoute } from '../services/routing.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
@@ -353,6 +353,11 @@ export default function LiveRidePage() {
       setDestination(data.destination || null);
     };
 
+    const handleGroupUpdated = (data) => {
+      if (data.groupId !== groupId) return;
+      setGroup((prev) => (prev ? { ...prev, name: data.name } : prev));
+    };
+
     socket.on('location:update', handleLocationUpdate);
     socket.on('member:idle', handleMemberIdle);
     socket.on('member:stale', handleMemberStale);
@@ -369,6 +374,7 @@ export default function LiveRidePage() {
     socket.on('message:new', handleMessageNew);
     socket.on('message:error', handleMessageError);
     socket.on('destination:set', handleDestinationSet);
+    socket.on('group:updated', handleGroupUpdated);
 
     return () => {
       socket.off('location:update', handleLocationUpdate);
@@ -387,6 +393,7 @@ export default function LiveRidePage() {
       socket.off('message:new', handleMessageNew);
       socket.off('message:error', handleMessageError);
       socket.off('destination:set', handleDestinationSet);
+      socket.off('group:updated', handleGroupUpdated);
     };
   }, [socket, groupId, userId, navigate, loadGroupData, showChatModal]);
 
@@ -727,6 +734,15 @@ export default function LiveRidePage() {
     }
   };
 
+  const handleRenameGroup = async (newName) => {
+    try {
+      const data = await updateGroupName(groupId, newName);
+      setGroup((prev) => (prev ? { ...prev, name: data.group.name } : prev));
+    } catch (err) {
+      alert(err.message || 'Failed to rename group');
+    }
+  };
+
   const handleMapPick = (coords) => {
     setIsPickingOnMap(false);
     handleSetDestination({
@@ -775,6 +791,7 @@ export default function LiveRidePage() {
           onClose={() => setShowMembersModal(false)}
           onRemoveMember={handleRemoveMemberMidRide}
           onEndRide={handleEndRide}
+          onRenameGroup={handleRenameGroup}
         />
       )}
 

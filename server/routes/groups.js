@@ -6,6 +6,7 @@ import { GroupMember } from '../models/GroupMember.js';
 import { Ride } from '../models/Ride.js';
 import { auth } from '../middleware/auth.js';
 import { sanitizeBody } from '../middleware/validate.js';
+import { assertLeader } from '../services/permissions.js';
 
 const router = Router();
 
@@ -349,6 +350,52 @@ router.get('/:id', auth, async (req, res) => {
   } catch (err) {
     console.error('[Groups] Error fetching group:', err.message);
     res.status(500).json({ error: 'Failed to load group details' });
+  }
+});
+
+/**
+ * PATCH /api/groups/:id — Update group name (leader only)
+ */
+router.patch('/:id', auth, sanitizeBody, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid group ID' });
+    }
+
+    const { name } = req.body;
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 50) {
+      return res.status(400).json({
+        error: 'Group name must be between 2 and 50 characters'
+      });
+    }
+
+    const { group } = await assertLeader(req.params.id, req.user._id);
+    group.name = name.trim();
+    await group.save();
+
+    console.log(`[Groups] Leader ${req.user.displayName} renamed group ${group._id} to "${group.name}"`);
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(group._id.toString()).emit('group:updated', {
+        groupId: group._id.toString(),
+        name: group.name
+      });
+    }
+
+    res.json({
+      group: {
+        _id: group._id,
+        name: group.name,
+        code: group.code
+      }
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    console.error('[Groups] Error updating group name:', err.message);
+    res.status(500).json({ error: 'Failed to update group name' });
   }
 });
 

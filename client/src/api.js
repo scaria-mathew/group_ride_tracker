@@ -167,6 +167,22 @@ export async function getGroup(groupId) {
   return res.json();
 }
 
+/**
+ * PATCH /api/groups/:id — update group name (leader only)
+ */
+export async function updateGroupName(groupId, name) {
+  const res = await fetch(`${API_BASE}/groups/${groupId}`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify({ name })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to update group name');
+  }
+  return res.json();
+}
+
 // ========== Members (M2 — coming in next step) ==========
 
 /**

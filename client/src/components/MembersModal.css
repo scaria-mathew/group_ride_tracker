@@ -43,6 +43,42 @@
   margin-top: 4px;
 }
 
+.members-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.members-rename-form {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.members-rename-input {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.btn-members-rename {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 4px 10px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
 .ride-progress-pill {
   display: inline-block;
   font-size: var(--font-size-xs);

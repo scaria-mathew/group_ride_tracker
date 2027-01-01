@@ -155,9 +155,24 @@ async function runTests() {
   console.assert(leaderEnd.status === 200 && leaderEnd.body.ride.status === 'ended', 'Leader end ride failed');
   console.log('✓ 5. End ride enforced on server (non-leader 403, leader 200)');
 
+  // 6. Rename group: non-leader rejected (403), invalid name rejected (400), leader succeeds (200)
+  const unauthRename = await requestJSON('PATCH', `/api/groups/${groupId}`, { name: 'Hacked' }, other.token);
+  if (unauthRename.status !== 403) {
+    throw new Error(`Expected 403 on non-leader rename, got ${unauthRename.status}`);
+  }
+  const badRename = await requestJSON('PATCH', `/api/groups/${groupId}`, { name: { bad: 1 } }, leader.token);
+  if (badRename.status !== 400) {
+    throw new Error(`Expected 400 on invalid group name, got ${badRename.status}`);
+  }
+  const okRename = await requestJSON('PATCH', `/api/groups/${groupId}`, { name: 'Renamed Crew' }, leader.token);
+  if (okRename.status !== 200 || okRename.body.group?.name !== 'Renamed Crew') {
+    throw new Error(`Expected 200 and Renamed Crew, got ${okRename.status}`);
+  }
+  console.log('✓ 6. Rename group enforced on server (non-leader 403, bad input 400, leader 200)');
+
   leaderSocket.disconnect();
   riderSocket.disconnect();
-  console.log('\n[Test M3-Members] All 5 tests passed!');
+  console.log('\n[Test M3-Members] All 6 tests passed!');
   server.close(() => process.exit(0));
 }
 

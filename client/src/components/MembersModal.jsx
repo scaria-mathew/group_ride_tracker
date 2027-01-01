@@ -16,9 +16,13 @@ export default function MembersModal({
   isLeader,
   onClose,
   onRemoveMember,
-  onEndRide
+  onEndRide,
+  onRenameGroup
 }) {
   const [copied, setCopied] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
 
   const handleCopy = async () => {
     if (!group?.code) return;
@@ -31,13 +35,64 @@ export default function MembersModal({
     }
   };
 
+  const handleRenameSubmit = async (e) => {
+    e.preventDefault();
+    if (!onRenameGroup) return;
+    const trimmed = nameInput.trim();
+    if (trimmed.length < 2 || trimmed.length > 50) return;
+    setIsSavingName(true);
+    try {
+      await onRenameGroup(trimmed);
+      setIsEditingName(false);
+    } finally {
+      setIsSavingName(false);
+    }
+  };
+
   return (
     <div className="members-modal-backdrop" onClick={onClose}>
       <div className="members-modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="members-modal-header">
           <div>
             <span className="ride-progress-pill">Ride in progress</span>
-            <h2>{group?.name || 'Group Members'}</h2>
+            {isEditingName ? (
+              <form className="members-rename-form" onSubmit={handleRenameSubmit}>
+                <input
+                  type="text"
+                  className="members-rename-input"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  maxLength={50}
+                  autoFocus
+                />
+                <button type="submit" className="btn-members-rename" disabled={isSavingName}>
+                  {isSavingName ? 'Saving…' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-members-rename"
+                  onClick={() => setIsEditingName(false)}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div className="members-modal-title-row">
+                <h2>{group?.name || 'Group Members'}</h2>
+                {isLeader && onRenameGroup && (
+                  <button
+                    type="button"
+                    className="btn-members-rename"
+                    onClick={() => {
+                      setNameInput(group?.name || '');
+                      setIsEditingName(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <button type="button" className="members-modal-close" onClick={onClose} aria-label="Close">
             ✕
