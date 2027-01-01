@@ -135,12 +135,18 @@ async function runTests() {
   ls.disconnect();
   rs.disconnect();
 
-  // 6. DELETE /api/users/me deletes profile & stored data and invalidates token
+  // 6. PATCH /api/users/me updates name/avatarUrl; DELETE /api/users/me deletes profile
+  const patchRes = await requestJSON('PATCH', '/api/users/me', {
+    displayName: 'ChatRiderUpdated',
+    avatarUrl: 'data:image/jpeg;base64,AAAA'
+  }, rider.token);
+  console.assert(patchRes.status === 200 && patchRes.body.displayName === 'ChatRiderUpdated' && patchRes.body.avatarUrl === 'data:image/jpeg;base64,AAAA', 'PATCH /api/users/me failed');
+
   const delRes = await requestJSON('DELETE', '/api/users/me', null, rider.token);
   console.assert(delRes.status === 200, `Expected 200 on DELETE /api/users/me, got ${delRes.status}`);
   const afterDel = await requestJSON('GET', '/api/groups/my', null, rider.token);
   console.assert(afterDel.status === 401, `Expected 401 after deleting user data, got ${afterDel.status}`);
-  console.log('✓ 6. DELETE /api/users/me deleted stored data and invalidated token (401)');
+  console.log('✓ 6. PATCH /api/users/me and DELETE /api/users/me verified');
 
   console.log('\n[Test M4] All 6 Quick Messages, CSV & Delete-Data tests passed!');
   server.close(() => process.exit(0));
