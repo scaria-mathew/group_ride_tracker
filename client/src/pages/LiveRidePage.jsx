@@ -872,83 +872,88 @@ export default function LiveRidePage() {
 
       {/* Top Header */}
       <header className="prototype-header">
-        <div className="header-title-group">
-          {isEditingHeaderName ? (
-            <form
-              className="header-rename-form"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const trimmed = headerNameInput.trim();
-                if (trimmed.length < 2 || trimmed.length > 50) return;
-                setIsSavingHeaderName(true);
-                try {
-                  await handleRenameGroup(trimmed);
-                  setIsEditingHeaderName(false);
-                } finally {
-                  setIsSavingHeaderName(false);
-                }
-              }}
-            >
-              <input
-                type="text"
-                className="header-rename-input"
-                value={headerNameInput}
-                onChange={(e) => setHeaderNameInput(e.target.value)}
-                maxLength={50}
-                autoFocus
-              />
-              <button type="submit" className="btn-header-rename" disabled={isSavingHeaderName}>
-                {isSavingHeaderName ? 'Saving…' : 'Save'}
-              </button>
-              <button
-                type="button"
-                className="btn-header-rename"
-                onClick={() => setIsEditingHeaderName(false)}
+        <div className="header-top-row">
+          <div className="header-title-group">
+            {isEditingHeaderName ? (
+              <form
+                className="header-rename-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const trimmed = headerNameInput.trim();
+                  if (trimmed.length < 2 || trimmed.length > 50) return;
+                  setIsSavingHeaderName(true);
+                  try {
+                    await handleRenameGroup(trimmed);
+                    setIsEditingHeaderName(false);
+                  } finally {
+                    setIsSavingHeaderName(false);
+                  }
+                }}
               >
-                Cancel
-              </button>
-            </form>
-          ) : (
-            <div className="header-title-row">
-              <h1>{group ? group.name : 'Live Ride'}</h1>
-              {isLeader && group && (
+                <input
+                  type="text"
+                  className="header-rename-input"
+                  value={headerNameInput}
+                  onChange={(e) => setHeaderNameInput(e.target.value)}
+                  maxLength={50}
+                  autoFocus
+                />
+                <button type="submit" className="btn-header-rename" disabled={isSavingHeaderName}>
+                  {isSavingHeaderName ? 'Saving…' : 'Save'}
+                </button>
                 <button
                   type="button"
                   className="btn-header-rename"
-                  onClick={() => {
-                    setHeaderNameInput(group.name || '');
-                    setIsEditingHeaderName(true);
-                  }}
+                  onClick={() => setIsEditingHeaderName(false)}
                 >
-                  Edit
+                  Cancel
                 </button>
-              )}
-            </div>
-          )}
-          <span className="header-subtitle">
-            {displayName} ({vehicleType === 'car' ? 'Car' : 'Bike'})
-            {group?.code ? ` • Code: ${group.code}` : ''} &bull; Ride Active
-          </span>
+              </form>
+            ) : (
+              <div className="header-title-row">
+                <h1>{group ? group.name : 'Live Ride'}</h1>
+                {isLeader && group && (
+                  <button
+                    type="button"
+                    className="btn-header-rename"
+                    onClick={() => {
+                      setHeaderNameInput(group.name || '');
+                      setIsEditingHeaderName(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+            )}
+            <span className="header-subtitle">
+              {displayName} ({vehicleType === 'car' ? 'Car' : 'Bike'})
+              {group?.code ? ` • Code: ${group.code}` : ''} &bull; Ride Active
+            </span>
+          </div>
+
+          <div className="header-status-badges">
+            <span className={`badge ${isConnected ? 'badge-connected' : 'badge-disconnected'}`}>
+              <span className="status-dot"></span>
+              {isConnected ? 'Live' : 'Offline'}
+            </span>
+
+            {(isSharingLocation || isSimulating) && (
+              <span className="badge badge-sharing">
+                <span className="status-dot"></span>
+                Sharing GPS
+              </span>
+            )}
+
+            {offlineQueueCount > 0 && (
+              <span className="badge badge-disconnected">
+                {offlineQueueCount} queued offline
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="header-badges">
-          <span className={`badge ${isConnected ? 'badge-connected' : 'badge-disconnected'}`}>
-            <span className="status-dot"></span>
-            {isConnected ? 'Live' : 'Offline'}
-          </span>
-
-          {(isSharingLocation || isSimulating) && (
-            <span className="badge badge-sharing">
-              <span className="status-dot"></span>
-              Sharing GPS
-            </span>
-          )}
-
-          {offlineQueueCount > 0 && (
-            <span className="badge badge-disconnected">
-              {offlineQueueCount} queued offline
-            </span>
-          )}
 
           <button
             type="button"

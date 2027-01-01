@@ -14,9 +14,8 @@
 /* Header bar */
 .prototype-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
   padding: 10px 14px;
   background-color: var(--color-surface);
@@ -26,8 +25,23 @@
   flex-shrink: 0;
 }
 
+.header-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header-status-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .header-title-group {
   min-width: 0;
+  flex: 1;
 }
 
 .header-title-group h1 {
