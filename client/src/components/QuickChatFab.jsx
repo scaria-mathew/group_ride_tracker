@@ -119,7 +119,21 @@ export default function QuickChatFab({
         aria-label="Open group chat or hold for quick messages"
         title="Tap to chat • Hold & swipe for quick message"
       >
-        💬
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 3.5H19C20.6569 3.5 22 4.84315 22 6.5V15.5C22 17.1569 20.6569 18.5 19 18.5H8.2L4.1 21.8C3.55 22.24 2.75 21.85 2.75 21.15V6.5C2.75 4.84315 4.09315 3.5 5.75 3.5H5Z"
+            fill="currentColor"
+          />
+          <rect x="6.5" y="7.5" width="11" height="2.2" rx="1.1" fill="var(--color-surface)" />
+          <rect x="6.5" y="12" width="6.2" height="2.2" rx="1.1" fill="var(--color-surface)" />
+        </svg>
         {unreadCount > 0 && (
           <span className="chat-unread-badge">{unreadCount}</span>
         )}

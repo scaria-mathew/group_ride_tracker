@@ -924,6 +924,10 @@ export default function LiveRidePage() {
                     Edit
                   </button>
                 )}
+                <span className={`badge ${isConnected ? 'badge-connected' : 'badge-disconnected'}`}>
+                  <span className="status-dot"></span>
+                  {isConnected ? 'Live' : 'Offline'}
+                </span>
               </div>
             )}
             <span className="header-subtitle">
@@ -933,11 +937,6 @@ export default function LiveRidePage() {
           </div>
 
           <div className="header-status-badges">
-            <span className={`badge ${isConnected ? 'badge-connected' : 'badge-disconnected'}`}>
-              <span className="status-dot"></span>
-              {isConnected ? 'Live' : 'Offline'}
-            </span>
-
             {(isSharingLocation || isSimulating) && (
               <span className="badge badge-sharing">
                 <span className="status-dot"></span>
@@ -949,6 +948,16 @@ export default function LiveRidePage() {
               <span className="badge badge-disconnected">
                 {offlineQueueCount} queued offline
               </span>
+            )}
+
+            {isLeader && (
+              <button
+                type="button"
+                className="btn btn-danger end-ride-top-btn"
+                onClick={handleEndRide}
+              >
+                End ride
+              </button>
             )}
           </div>
         </div>
@@ -992,16 +1001,6 @@ export default function LiveRidePage() {
               onClick={() => setShowDestPicker(true)}
             >
               {destination ? 'Change destination' : 'Set destination'}
-            </button>
-          )}
-
-          {isLeader && (
-            <button
-              type="button"
-              className="btn btn-danger end-ride-header-btn"
-              onClick={handleEndRide}
-            >
-              End ride
             </button>
           )}
 

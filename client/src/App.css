@@ -39,6 +39,15 @@
   flex-shrink: 0;
 }
 
+.end-ride-top-btn {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
 .header-title-group {
   min-width: 0;
   flex: 1;
