@@ -284,3 +284,39 @@
     transform: translateY(0);
   }
 }
+
+/* Mobile-first compact fit so header, map, and members drawer all fit in 100dvh */
+@media (max-width: 640px) {
+  .prototype-header {
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .header-title-group {
+    flex: 1 1 100%;
+  }
+
+  .header-title-group h1 {
+    font-size: 16px;
+  }
+
+  .header-badges {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .end-ride-header-btn,
+  .members-header-btn {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 11px;
+  }
+
+  .controls-actions .btn {
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+}

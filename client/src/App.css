@@ -3,7 +3,9 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
   background-color: var(--color-bg);
 }
 
@@ -12,29 +14,42 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-2);
   padding: var(--spacing-3) var(--spacing-4);
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
   z-index: 10;
+  flex-shrink: 0;
+}
+
+.header-title-group {
+  min-width: 0;
 }
 
 .header-title-group h1 {
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--color-text);
   line-height: 1.2;
 }
 
 .header-subtitle {
+  display: block;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-badges {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .badge {
@@ -116,22 +131,25 @@
 .tracking-view {
   display: flex;
   flex: 1;
+  min-height: 0;
   position: relative;
   overflow: hidden;
 }
 
 .map-container-area {
   flex: 1;
+  min-height: 0;
   position: relative;
   height: 100%;
+  overflow: hidden;
 }
 
 /* Floating Controls Overlay */
 .floating-controls {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  right: 16px;
+  top: 12px;
+  left: 12px;
+  right: 12px;
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -142,10 +160,11 @@
 .floating-card {
   pointer-events: auto;
   background-color: var(--color-surface-glass);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-radius: var(--radius-lg);
-  padding: var(--spacing-3);
-  box-shadow: var(--shadow-md);
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
   border: 1px solid var(--color-border);
 }
 
@@ -180,46 +199,53 @@
   right: 0;
   z-index: 999;
   background-color: var(--color-surface-glass);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--color-border);
-  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.05);
-  padding: var(--spacing-3) var(--spacing-4);
-  max-height: 200px;
-  overflow-y: auto;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  max-height: 160px;
+  overflow: hidden;
 }
 
 .members-drawer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--spacing-2);
+  margin-bottom: 6px;
 }
 
 .members-drawer-header h3 {
-  font-size: var(--font-size-sm);
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--color-text-muted);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .members-grid {
   display: flex;
   gap: var(--spacing-2);
   overflow-x: auto;
-  padding-bottom: var(--spacing-1);
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.members-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .member-chip {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: 8px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-md);
+  padding: 6px 12px;
+  border-radius: 12px;
   font-size: var(--font-size-xs);
   white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 .member-chip-icon {
