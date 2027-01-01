@@ -14,6 +14,7 @@ import SosButton from '../components/SosButton.jsx';
 import SosOverlay from '../components/SosOverlay.jsx';
 import ChatModal from '../components/ChatModal.jsx';
 import QuickChatFab from '../components/QuickChatFab.jsx';
+import VehicleIcon from '../components/VehicleIcon.jsx';
 import DestinationPicker from '../components/DestinationPicker.jsx';
 import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
 import RemovedNoticeCard from '../components/RemovedNoticeCard.jsx';
@@ -1199,8 +1200,8 @@ export default function LiveRidePage() {
                 const isStale = !isIdle && (Boolean(m.isStale) || (m.lastSeen && Date.now() - m.lastSeen > 30000));
                 return (
                   <div key={m.userId} className={`member-chip ${isStale ? 'member-chip-stale' : ''}`}>
-                    <span className="member-chip-vehicle">
-                      {m.vehicleType === 'car' ? 'Car' : 'Bike'}
+                    <span className="member-chip-vehicle" title={m.vehicleType === 'car' ? 'Car' : 'Bike'}>
+                      <VehicleIcon type={m.vehicleType} size={16} />
                     </span>
                     <span className="member-chip-name">
                       {m.displayName} {m.userId === userId && '(You)'}
