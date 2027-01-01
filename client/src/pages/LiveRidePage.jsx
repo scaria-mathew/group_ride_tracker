@@ -954,6 +954,20 @@ export default function LiveRidePage() {
         </div>
 
         <div className="header-badges">
+          <button
+            type="button"
+            className={`btn members-header-btn ${isSharingLocation ? 'btn-danger' : 'btn-success'}`}
+            onClick={() => {
+              if (isSharingLocation) {
+                stopSharingAsIdle();
+              } else {
+                setIsSimulating(false);
+                setIsSharingLocation(true);
+              }
+            }}
+          >
+            {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
+          </button>
 
           <button
             type="button"
@@ -971,21 +985,6 @@ export default function LiveRidePage() {
             Settings
           </button>
 
-          <button
-            type="button"
-            className={`btn members-header-btn ${isSharingLocation ? 'btn-danger' : 'btn-success'}`}
-            onClick={() => {
-              if (isSharingLocation) {
-                stopSharingAsIdle();
-              } else {
-                setIsSimulating(false);
-                setIsSharingLocation(true);
-              }
-            }}
-          >
-            {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
-          </button>
-
           {isLeader && (
             <button
               type="button"
@@ -996,14 +995,6 @@ export default function LiveRidePage() {
             </button>
           )}
 
-          <button
-            type="button"
-            className={`btn btn-secondary members-header-btn ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
-            onClick={() => setShowTestMode((v) => !v)}
-          >
-            {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
-          </button>
-
           {isLeader && (
             <button
               type="button"
@@ -1013,6 +1004,14 @@ export default function LiveRidePage() {
               End ride
             </button>
           )}
+
+          <button
+            type="button"
+            className={`btn btn-secondary members-header-btn ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
+            onClick={() => setShowTestMode((v) => !v)}
+          >
+            {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
+          </button>
         </div>
       </header>
 
