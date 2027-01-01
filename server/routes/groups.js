@@ -283,7 +283,7 @@ router.get('/:id', auth, async (req, res) => {
     const approvedRecords = await GroupMember.find({
       groupId: group._id,
       status: 'approved'
-    }).populate('userId', 'displayName vehicleType');
+    }).populate('userId', 'displayName vehicleType avatarUrl');
 
     const members = approvedRecords
       .filter((m) => m.userId)
@@ -291,6 +291,7 @@ router.get('/:id', auth, async (req, res) => {
         userId: m.userId._id,
         displayName: m.userId.displayName,
         vehicleType: m.userId.vehicleType,
+        avatarUrl: m.userId.avatarUrl || null,
         role: m.role,
         joinedAt: m.joinedAt
       }));
@@ -301,7 +302,7 @@ router.get('/:id', auth, async (req, res) => {
       const pendingRecords = await GroupMember.find({
         groupId: group._id,
         status: 'pending'
-      }).populate('userId', 'displayName vehicleType');
+      }).populate('userId', 'displayName vehicleType avatarUrl');
 
       pendingRequests = pendingRecords
         .filter((m) => m.userId)
@@ -309,6 +310,7 @@ router.get('/:id', auth, async (req, res) => {
           userId: m.userId._id,
           displayName: m.userId.displayName,
           vehicleType: m.userId.vehicleType,
+          avatarUrl: m.userId.avatarUrl || null,
           joinedAt: m.joinedAt
         }));
     }

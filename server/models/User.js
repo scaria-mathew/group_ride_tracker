@@ -11,6 +11,10 @@ const userSchema = new mongoose.Schema({
     enum: ['bike', 'car', null],
     default: null
   },
+  avatarUrl: {
+    type: String,
+    default: null
+  },
   token: {
     type: String,
     required: true,

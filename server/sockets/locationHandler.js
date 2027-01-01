@@ -41,6 +41,7 @@ export function registerLocationHandlers(io) {
               socket.data.authUserId = user._id.toString();
               socket.data.displayName = user.displayName;
               socket.data.vehicleType = user.vehicleType;
+              socket.data.avatarUrl = user.avatarUrl || null;
               socket.join(`user:${user._id.toString()}`);
             }
           })
@@ -209,6 +210,7 @@ export function registerLocationHandlers(io) {
           userId,
           displayName: socket.data.displayName || 'Rider',
           vehicleType: socket.data.vehicleType || 'bike',
+          avatarUrl: socket.data.avatarUrl || null,
           lat,
           lng,
           accuracy: accuracy ?? null,
