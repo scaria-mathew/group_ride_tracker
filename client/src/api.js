@@ -55,16 +55,34 @@ export async function checkServerHealth() {
  * @param {string|null} vehicleType - "bike", "car", or null (Passenger)
  * @returns {object} { _id, displayName, vehicleType, token, createdAt }
  */
-export async function createUser(displayName, vehicleType) {
+export async function createUser(displayName, vehicleType, avatarUrl = null) {
   const res = await fetch(`${API_BASE}/users`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ displayName, vehicleType })
+    body: JSON.stringify({ displayName, vehicleType, avatarUrl })
   });
 
   if (!res.ok) {
     const err = await res.json();
     throw new Error(err.error || 'Failed to create profile');
+  }
+
+  return res.json();
+}
+
+/**
+ * PATCH /api/users/me — update caller's displayName, vehicleType, or avatarUrl
+ */
+export async function updateProfile(updates) {
+  const res = await fetch(`${API_BASE}/users/me`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify(updates)
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to update profile');
   }
 
   return res.json();

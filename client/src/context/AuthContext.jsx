@@ -36,10 +36,26 @@ export function AuthProvider({ children }) {
       _id: userData._id,
       displayName: userData.displayName,
       vehicleType: userData.vehicleType,
+      avatarUrl: userData.avatarUrl || null,
       token: userData.token
     };
     localStorage.setItem('grt_user', JSON.stringify(userObj));
     setUser(userObj);
+  }, []);
+
+  // updateUser: update saved user fields after PATCH /api/users/me
+  const updateUser = useCallback((updated) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = {
+        ...prev,
+        displayName: updated.displayName ?? prev.displayName,
+        vehicleType: updated.vehicleType !== undefined ? updated.vehicleType : prev.vehicleType,
+        avatarUrl: updated.avatarUrl !== undefined ? updated.avatarUrl : prev.avatarUrl
+      };
+      localStorage.setItem('grt_user', JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   // logout: clear user from state and localStorage
@@ -49,7 +65,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

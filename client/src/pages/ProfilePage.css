@@ -26,7 +26,30 @@
 .profile-subtitle {
   font-size: var(--font-size-base);
   color: var(--color-text-muted);
-  margin-bottom: var(--spacing-6);
+  margin-bottom: var(--spacing-5);
+}
+
+.profile-avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-5);
+}
+
+.profile-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.profile-file-hidden {
+  display: none;
+}
+
+.profile-photo-btn {
+  min-height: 40px;
+  font-size: var(--font-size-sm);
 }
 
 /* Vehicle toggle — pill-style buttons like the wireframe */

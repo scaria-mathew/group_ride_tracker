@@ -1,30 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createUser } from '../api.js';
+import { resizeImageToAvatar } from '../utils/imageResize.js';
+import Avatar from '../components/Avatar.jsx';
 import './ProfilePage.css';
 
 /**
- * ProfilePage: first screen the user sees (matches wireframe 01-join-group.png).
- *
- * Layout:
- * - "Join your group" heading
- * - Your name input
- * - Vehicle toggle: Bike / Car / Passenger (pill-style buttons, like wireframe)
- * - Submit button to create profile
- * - Privacy note at the bottom
- *
- * On submit, calls POST /api/users to create the user, then AuthContext.login()
- * stores the token. After that, App.jsx redirects to the join/create group screen.
+ * ProfilePage: first screen the user sees.
+ * Supports optional profile photo (resizes to 128x128), with WhatsApp-style
+ * letter avatar fallback when no photo is chosen.
  */
 export default function ProfilePage() {
   const { login } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
-  const [vehicleType, setVehicleType] = useState('bike'); // "bike" | "car" | "passenger"
+  const [vehicleType, setVehicleType] = useState('bike');
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
 
-  // Handle form submission — create user profile on the server
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    try {
+      const dataUrl = await resizeImageToAvatar(file, 128);
+      setAvatarUrl(dataUrl);
+    } catch (err) {
+      setError(err.message || 'Could not process image.');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -36,11 +43,7 @@ export default function ProfilePage() {
 
     setIsLoading(true);
     try {
-      // Passenger sends vehicleType as null to the server (per brief §5)
-      const serverVehicle = vehicleType === 'passenger' ? null : vehicleType;
-      const userData = await createUser(displayName.trim(), serverVehicle);
-
-      // Save user identity in AuthContext (and localStorage)
+      const userData = await createUser(displayName.trim(), vehicleType, avatarUrl);
       login(userData);
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
@@ -52,11 +55,43 @@ export default function ProfilePage() {
   return (
     <div className="profile-page">
       <form className="profile-card" onSubmit={handleSubmit}>
-        {/* Page heading — matches wireframe */}
         <h1 className="profile-title">Join your group</h1>
         <p className="profile-subtitle">
           Share your live location with your riding group.
         </p>
+
+        {/* Profile photo picker with letter avatar fallback */}
+        <div className="profile-avatar-picker">
+          <Avatar displayName={displayName || '?'} avatarUrl={avatarUrl} size="lg" />
+          <div className="profile-avatar-actions">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="profile-file-hidden"
+              onChange={handlePhotoChange}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary profile-photo-btn"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {avatarUrl ? 'Change photo' : 'Add photo (optional)'}
+            </button>
+            {avatarUrl && (
+              <button
+                type="button"
+                className="btn-link-muted"
+                onClick={() => {
+                  setAvatarUrl(null);
+                  if (fileInputRef.current) fileInputRef.current.value = '';
+                }}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
 
         {/* Name input */}
         <div className="form-group">
@@ -74,7 +109,7 @@ export default function ProfilePage() {
           />
         </div>
 
-        {/* Vehicle type toggle — Bike / Car (pill buttons like wireframe) */}
+        {/* Vehicle type toggle — Bike / Car */}
         <div className="form-group">
           <label>Vehicle</label>
           <div className="vehicle-toggle">
@@ -95,14 +130,8 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Error message */}
-        {error && (
-          <div className="profile-error">
-            ⚠️ {error}
-          </div>
-        )}
+        {error && <div className="profile-error">{error}</div>}
 
-        {/* Submit button */}
         <button
           type="submit"
           className="btn btn-primary profile-submit-btn"
@@ -111,7 +140,6 @@ export default function ProfilePage() {
           {isLoading ? 'Creating profile…' : 'Continue'}
         </button>
 
-        {/* Privacy footer — matches wireframe bottom text */}
         <p className="profile-privacy">
           Location is shared only during a ride, and only with approved members.
         </p>

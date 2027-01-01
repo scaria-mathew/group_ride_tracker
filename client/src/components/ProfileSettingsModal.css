@@ -1,0 +1,124 @@
+.settings-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2250;
+  background-color: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.settings-modal-sheet {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--color-surface);
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  padding: var(--spacing-5);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 640px) {
+  .settings-modal-backdrop {
+    align-items: center;
+  }
+  .settings-modal-sheet {
+    border-radius: var(--radius-lg);
+  }
+}
+
+.settings-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-4);
+}
+
+.settings-modal-header h2 {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: var(--color-secondary);
+}
+
+.settings-modal-close {
+  background: var(--color-surface-dim);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.settings-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-5);
+}
+
+.settings-avatar-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.settings-photo-btn {
+  min-height: 40px;
+  font-size: var(--font-size-sm);
+}
+
+.theme-toggle-row {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.theme-pill {
+  flex: 1;
+  min-height: 42px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.theme-pill-active {
+  background-color: #0d7c66;
+  border-color: #0d7c66;
+  color: #ffffff;
+}
+
+.settings-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-3);
+}
+
+.settings-save-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+}
+
+.settings-danger-zone {
+  margin-top: var(--spacing-4);
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-delete-btn {
+  width: 100%;
+  color: var(--color-danger);
+}
