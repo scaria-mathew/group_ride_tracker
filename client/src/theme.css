@@ -12,6 +12,7 @@
   
   --color-bg: #f8fafc;            /* Light background */
   --color-surface: #ffffff;       /* Card / Sheet background */
+  --color-surface-glass: rgba(255, 255, 255, 0.96);
   --color-surface-dim: #f1f5f9;   /* Secondary surface */
   --color-border: #e2e8f0;        /* Subtle border */
   
@@ -51,6 +52,18 @@
 
   /* Mobile Tap Targets */
   --min-touch-target: 48px;
+}
+
+/* Dark Theme Overrides */
+[data-theme="dark"] {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-glass: rgba(30, 41, 59, 0.95);
+  --color-surface-dim: #334155;
+  --color-border: #334155;
+  --color-secondary: #f1f5f9;
+  --color-text: #f8fafc;
+  --color-text-muted: #94a3b8;
 }
 
 /* Global Reset & Base */
