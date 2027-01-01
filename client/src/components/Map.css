@@ -12,6 +12,11 @@
   z-index: 1;
 }
 
+/* Dark mode map tiles (invert OSM tiles without affecting markers/routes) */
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+}
+
 /* Custom Marker Styling */
 .custom-marker {
   width: 140px;

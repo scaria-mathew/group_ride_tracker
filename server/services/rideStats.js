@@ -108,6 +108,7 @@ export function computeRideBreakdown(points, options = {}) {
         userId: uid,
         displayName: pt.userId?.displayName || 'Rider',
         vehicleType: pt.userId?.vehicleType || 'bike',
+        avatarUrl: pt.userId?.avatarUrl || null,
         points: []
       });
     }
@@ -155,6 +156,7 @@ export function computeRideBreakdown(points, options = {}) {
       userId: entry.userId,
       displayName: entry.displayName,
       vehicleType: entry.vehicleType,
+      avatarUrl: entry.avatarUrl,
       points: entry.points,
       distanceMeters: stats.distanceMeters,
       durationSeconds: stats.durationSeconds,

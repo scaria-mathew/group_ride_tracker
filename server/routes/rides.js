@@ -214,7 +214,7 @@ router.get('/rides/:id/points', auth, async (req, res) => {
 
     const points = await LocationPoint.find(query)
       .sort({ recordedAt: 1 })
-      .populate('userId', 'displayName vehicleType');
+      .populate('userId', 'displayName vehicleType avatarUrl');
 
     const breakdown = computeRideBreakdown(points);
     const endMs = ride.endedAt ? new Date(ride.endedAt).getTime() : Date.now();

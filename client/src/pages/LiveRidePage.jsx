@@ -108,10 +108,27 @@ export default function LiveRidePage() {
       }
       setGroup(data.group);
       setMembership(data.membership);
-      setApprovedMembers(data.members || []);
+      const membersList = data.members || [];
+      setApprovedMembers(membersList);
       setActiveRide(data.activeRide);
       setDestination(data.activeRide.destination || null);
       setPendingRequests(data.pendingRequests || []);
+
+      // Sync latest displayName, vehicleType, and avatarUrl into existing map markers
+      setMembersMap((prev) => {
+        const next = { ...prev };
+        for (const m of membersList) {
+          if (next[m.userId]) {
+            next[m.userId] = {
+              ...next[m.userId],
+              displayName: m.displayName,
+              vehicleType: m.vehicleType || 'bike',
+              avatarUrl: m.avatarUrl || null
+            };
+          }
+        }
+        return next;
+      });
     } catch {
       navigate('/groups', { replace: true });
     }
@@ -137,6 +154,7 @@ export default function LiveRidePage() {
                 userId: m.userId,
                 displayName: m.displayName,
                 vehicleType: m.vehicleType || 'bike',
+                avatarUrl: m.avatarUrl || null,
                 lat: lastPt.lat,
                 lng: lastPt.lng,
                 speed: lastPt.speed ?? 0,

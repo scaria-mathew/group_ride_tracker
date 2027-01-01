@@ -101,6 +101,17 @@ router.patch('/me', auth, sanitizeBody, async (req, res) => {
 
     await req.user.save();
 
+    // Update live Socket.IO session data if user is currently connected
+    const io = req.app.get('io');
+    if (io) {
+      const sockets = await io.in(`user:${req.user._id.toString()}`).fetchSockets();
+      for (const s of sockets) {
+        s.data.displayName = req.user.displayName;
+        s.data.vehicleType = req.user.vehicleType;
+        s.data.avatarUrl = req.user.avatarUrl || null;
+      }
+    }
+
     res.json({
       _id: req.user._id,
       displayName: req.user.displayName,
