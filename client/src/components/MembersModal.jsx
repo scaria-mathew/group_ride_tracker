@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Avatar from './Avatar.jsx';
 import './MembersModal.css';
 
 /**
@@ -65,9 +66,7 @@ export default function MembersModal({
             return (
               <div key={m.userId} className="members-modal-row">
                 <div className="member-info">
-                  <div className={`avatar-circle ${m.role === 'leader' ? 'avatar-teal' : 'avatar-blue'}`}>
-                    {m.displayName.charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar displayName={m.displayName} avatarUrl={m.avatarUrl} size="md" />
                   <div>
                     <div className="member-name">
                       {m.displayName} {isSelf && <span className="you-tag">(you)</span>}

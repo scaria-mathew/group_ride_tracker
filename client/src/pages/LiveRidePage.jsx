@@ -14,6 +14,7 @@ import SosButton from '../components/SosButton.jsx';
 import SosOverlay from '../components/SosOverlay.jsx';
 import ChatModal from '../components/ChatModal.jsx';
 import DestinationPicker from '../components/DestinationPicker.jsx';
+import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
 import './LiveRidePage.css';
 
 // Single constant for GPS & simulator update interval (test 2000, 4000, 5000, 10000 ms)
@@ -70,6 +71,7 @@ export default function LiveRidePage() {
   const [isLoadingRoute, setIsLoadingRoute] = useState(false);
   const [showDestPicker, setShowDestPicker] = useState(false);
   const [isPickingOnMap, setIsPickingOnMap] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [offlineQueueCount, setOfflineQueueCount] = useState(0);
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
@@ -403,6 +405,7 @@ export default function LiveRidePage() {
         userId,
         displayName,
         vehicleType,
+        avatarUrl: user.avatarUrl || null,
         lat: pos.lat,
         lng: pos.lng,
         speed: pos.speed,
@@ -769,6 +772,15 @@ export default function LiveRidePage() {
         />
       )}
 
+      {showSettings && (
+        <ProfileSettingsModal
+          onClose={() => {
+            setShowSettings(false);
+            loadGroupData();
+          }}
+        />
+      )}
+
       {/* Top Header */}
       <header className="prototype-header">
         <div className="header-title-group">
@@ -804,6 +816,14 @@ export default function LiveRidePage() {
             onClick={() => setShowMembersModal(true)}
           >
             Members ({approvedMembers.length})
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary members-header-btn"
+            onClick={() => setShowSettings(true)}
+          >
+            Settings
           </button>
 
           {isLeader && (

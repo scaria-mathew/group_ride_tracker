@@ -7,9 +7,10 @@ import {
   approveMember,
   removeMember,
   leaveGroup,
-  startRide,
-  deleteMyData
+  startRide
 } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
+import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
 import './LobbyPage.css';
 
 /**
@@ -24,7 +25,7 @@ import './LobbyPage.css';
 export default function LobbyPage() {
   const { groupId } = useParams();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { socket, isConnected } = useSocket();
 
   const [group, setGroup] = useState(null);
@@ -32,6 +33,7 @@ export default function LobbyPage() {
   const [members, setMembers] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [copied, setCopied] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isStartingRide, setIsStartingRide] = useState(false);
@@ -185,16 +187,6 @@ export default function LobbyPage() {
     }
   };
 
-  const handleResetProfile = async () => {
-    if (!window.confirm('Delete your profile and all stored ride data from the server?')) return;
-    try {
-      await deleteMyData();
-    } catch {
-      // Still clear local profile if token was already removed
-    }
-    logout();
-  };
-
   if (isLoading) {
     return (
       <div className="lobby-page">
@@ -220,6 +212,14 @@ export default function LobbyPage() {
 
   return (
     <div className="lobby-page">
+      {showSettings && (
+        <ProfileSettingsModal
+          onClose={() => {
+            setShowSettings(false);
+            loadGroup();
+          }}
+        />
+      )}
       <div className="lobby-container">
         {/* Top bar */}
         <div className="lobby-topbar">
@@ -230,9 +230,9 @@ export default function LobbyPage() {
           <button
             type="button"
             className="btn-link-muted"
-            onClick={handleResetProfile}
+            onClick={() => setShowSettings(true)}
           >
-            Reset Profile
+            Settings
           </button>
         </div>
 
@@ -263,9 +263,7 @@ export default function LobbyPage() {
               {pendingRequests.map((reqUser) => (
                 <div key={reqUser.userId} className="lobby-card-row">
                   <div className="member-info">
-                    <div className="avatar-circle avatar-teal">
-                      {reqUser.displayName.charAt(0).toUpperCase()}
-                    </div>
+                    <Avatar displayName={reqUser.displayName} avatarUrl={reqUser.avatarUrl} size="md" />
                     <div>
                       <div className="member-name">{reqUser.displayName}</div>
                       <div className="member-meta">
@@ -299,18 +297,14 @@ export default function LobbyPage() {
         <section className="lobby-section">
           <h2 className="lobby-section-title">Members ({members.length})</h2>
           <div className="lobby-list">
-            {members.map((m, idx) => {
+            {members.map((m) => {
               const isSelf = m.userId === user._id;
               const vehicleText = m.vehicleType === 'car' ? 'Car' : 'Bike';
-              const avatarColors = ['avatar-teal', 'avatar-orange', 'avatar-blue'];
-              const avatarClass = m.role === 'leader' ? 'avatar-teal' : avatarColors[idx % avatarColors.length];
 
               return (
                 <div key={m.userId} className="lobby-card-row">
                   <div className="member-info">
-                    <div className={`avatar-circle ${avatarClass}`}>
-                      {m.displayName.charAt(0).toUpperCase()}
-                    </div>
+                    <Avatar displayName={m.displayName} avatarUrl={m.avatarUrl} size="md" />
                     <div>
                       <div className="member-name">
                         {m.displayName} {isSelf && <span className="you-tag">(you)</span>}

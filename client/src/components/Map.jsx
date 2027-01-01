@@ -20,11 +20,15 @@ function createVehicleIcon(member, isSelf = false, isStale = false, isIdle = fal
 
   const statusSuffix = isIdle ? ' • idle' : isStale ? ' • stale' : '';
 
+  const innerContent = member.avatarUrl
+    ? `<img class="marker-avatar-img" src="${member.avatarUrl}" alt="" />`
+    : iconSvg;
+
   const html = `
     <div class="custom-marker ${isSelf ? 'marker-self' : ''} ${isStale ? 'marker-stale' : ''}">
       <div class="marker-label">${member.displayName || 'Rider'}${isSelf ? ' (You)' : ''}${statusSuffix}</div>
       <div class="marker-icon-wrapper ${vehicleClass}">
-        ${iconSvg}
+        ${innerContent}
       </div>
     </div>
   `;

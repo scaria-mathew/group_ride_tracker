@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { createGroup, joinGroup, deleteMyData } from '../api.js';
+import { createGroup, joinGroup } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
+import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
 import './GroupSetupPage.css';
 
 /**
@@ -9,11 +11,12 @@ import './GroupSetupPage.css';
  * or create a new group (matches wireframe 01-join-group.png).
  */
 export default function GroupSetupPage({ onGroupJoined }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [code, setCode] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -71,31 +74,22 @@ export default function GroupSetupPage({ onGroupJoined }) {
     }
   };
 
-  // Reset profile & delete stored server data with confirmation
-  const handleResetProfile = async () => {
-    if (!window.confirm('Delete your profile and all stored ride data from the server?')) return;
-    try {
-      await deleteMyData();
-    } catch {
-      // Still clear local profile if token was already removed
-    }
-    logout();
-  };
-
   return (
     <div className="group-setup-page">
+      {showSettings && <ProfileSettingsModal onClose={() => setShowSettings(false)} />}
       <div className="group-setup-card">
         {/* Top bar showing current rider */}
         <div className="group-setup-userbar">
           <span className="user-pill">
-            {user.vehicleType === 'car' ? '🚗' : '🏍️'} {user.displayName}
+            <Avatar displayName={user.displayName} avatarUrl={user.avatarUrl} size="sm" />
+            <span>{user.displayName}</span>
           </span>
           <button
             type="button"
             className="btn-link-muted"
-            onClick={handleResetProfile}
+            onClick={() => setShowSettings(true)}
           >
-            Reset Profile
+            Settings
           </button>
         </div>
 
