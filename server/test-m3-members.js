@@ -140,10 +140,12 @@ async function runTests() {
   await new Promise((r) => setTimeout(r, 300));
   console.assert(!receivedLocationAfterRemoval, 'Removed rider socket should be evicted from group room');
 
-  // Removed rider cannot rejoin with group code
+  // Removed rider can send a fresh join request (pending leader approval)
   const rejoinRes = await requestJSON('POST', '/api/groups/join', { code }, rider.token);
-  console.assert(rejoinRes.status === 403, 'Removed rider should be blocked from rejoining');
-  console.log('✓ 4. Leader removed member mid-ride, socket evicted, rejoin blocked (403)');
+  if (rejoinRes.status !== 201 || rejoinRes.body.membership?.status !== 'pending') {
+    throw new Error(`Expected 201 pending on rejoin request, got ${rejoinRes.status}`);
+  }
+  console.log('✓ 4. Leader removed member mid-ride, socket evicted, rejoin creates pending request (201)');
 
   // 5. End ride: non-leader rejected (403), leader succeeds (200)
   const unauthEnd = await requestJSON('POST', `/api/rides/${rideId}/end`, null, other.token);

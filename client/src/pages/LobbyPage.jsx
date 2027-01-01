@@ -11,6 +11,7 @@ import {
 } from '../api.js';
 import Avatar from '../components/Avatar.jsx';
 import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
+import RemovedNoticeCard from '../components/RemovedNoticeCard.jsx';
 import './LobbyPage.css';
 
 /**
@@ -37,6 +38,7 @@ export default function LobbyPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isStartingRide, setIsStartingRide] = useState(false);
+  const [wasRemoved, setWasRemoved] = useState(false);
 
   const loadGroup = useCallback(async () => {
     try {
@@ -97,8 +99,7 @@ export default function LobbyPage() {
     const handleMemberRemoved = (data) => {
       if (data.groupId !== groupId) return;
       if (data.userId === user._id) {
-        alert('You were removed from the group.');
-        navigate('/groups', { replace: true });
+        setWasRemoved(true);
         return;
       }
       loadGroup();
@@ -194,6 +195,15 @@ export default function LobbyPage() {
           <p className="lobby-loading">Loading group lobby…</p>
         </div>
       </div>
+    );
+  }
+
+  if (wasRemoved) {
+    return (
+      <RemovedNoticeCard
+        groupName={group?.name}
+        onBack={() => navigate('/groups', { replace: true })}
+      />
     );
   }
 

@@ -15,6 +15,7 @@ import SosOverlay from '../components/SosOverlay.jsx';
 import ChatModal from '../components/ChatModal.jsx';
 import DestinationPicker from '../components/DestinationPicker.jsx';
 import ProfileSettingsModal from '../components/ProfileSettingsModal.jsx';
+import RemovedNoticeCard from '../components/RemovedNoticeCard.jsx';
 import './LiveRidePage.css';
 
 // Single constant for GPS & simulator update interval (test 2000, 4000, 5000, 10000 ms)
@@ -81,6 +82,7 @@ export default function LiveRidePage() {
   const [simSpeedMps, setSimSpeedMps] = useState(8.5);
   const [membersMap, setMembersMap] = useState({});
   const [tick, setTick] = useState(0);
+  const [wasRemoved, setWasRemoved] = useState(false);
 
   const userId = user._id;
   const displayName = user.displayName;
@@ -275,8 +277,7 @@ export default function LiveRidePage() {
       if (data.userId === userId) {
         setIsSharingLocation(false);
         setIsSimulating(false);
-        alert('You were removed from this group by the leader.');
-        navigate('/groups', { replace: true });
+        setWasRemoved(true);
         return;
       }
       setMembersMap((prev) => {
@@ -740,6 +741,15 @@ export default function LiveRidePage() {
   const selfMember = membersMap[userId];
   const isMoving = typeof selfMember?.speed === 'number' && selfMember.speed > 5;
 
+  if (wasRemoved) {
+    return (
+      <RemovedNoticeCard
+        groupName={group?.name}
+        onBack={() => navigate('/groups', { replace: true })}
+      />
+    );
+  }
+
   return (
     <div className="prototype-container" data-tick={tick}>
       {showConsent && group && (
@@ -990,7 +1000,7 @@ export default function LiveRidePage() {
                   {isLoadingRoute
                     ? 'Calculating road route…'
                     : plannedRoute
-                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km • ~${Math.max(1, Math.round(plannedRoute.durationSeconds / 60))} min`
+                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km`
                       : routeError || 'Road route unavailable'}
                 </span>
               </div>

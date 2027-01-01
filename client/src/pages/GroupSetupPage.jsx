@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createGroup, joinGroup } from '../api.js';
 import Avatar from '../components/Avatar.jsx';
@@ -13,6 +13,7 @@ import './GroupSetupPage.css';
 export default function GroupSetupPage({ onGroupJoined }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [code, setCode] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -20,6 +21,7 @@ export default function GroupSetupPage({ onGroupJoined }) {
   const [groupName, setGroupName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [removedNotice, setRemovedNotice] = useState(location.state?.removedNotice || '');
 
   // Join an existing group by 6-character code
   const handleJoinSubmit = async (e) => {
@@ -98,6 +100,18 @@ export default function GroupSetupPage({ onGroupJoined }) {
           Enter a 6-character group code or start a new riding group.
         </p>
 
+        {removedNotice && (
+          <div className="group-setup-error group-setup-notice" role="alert">
+            <span>{removedNotice}</span>
+            <button
+              type="button"
+              className="btn-link-muted"
+              onClick={() => setRemovedNotice('')}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {error && <div className="group-setup-error">⚠️ {error}</div>}
 
         {!showCreateForm ? (

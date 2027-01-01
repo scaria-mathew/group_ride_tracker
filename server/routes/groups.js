@@ -175,13 +175,7 @@ router.post('/join', auth, sanitizeBody, checkJoinRateLimit, async (req, res) =>
       userId: req.user._id
     });
 
-    if (membership) {
-      if (membership.status === 'removed') {
-        return res.status(403).json({
-          error: 'You were removed from this group by the leader'
-        });
-      }
-
+    if (membership && membership.status !== 'removed') {
       // Already pending or approved — return current status
       return res.json({
         group: {
@@ -196,13 +190,21 @@ router.post('/join', auth, sanitizeBody, checkJoinRateLimit, async (req, res) =>
       });
     }
 
-    // Create new pending join request
-    membership = await GroupMember.create({
-      groupId: group._id,
-      userId: req.user._id,
-      role: 'member',
-      status: 'pending'
-    });
+    if (membership && membership.status === 'removed') {
+      // Allow a previously removed member to send a fresh join request for leader approval
+      membership.status = 'pending';
+      membership.role = 'member';
+      membership.joinedAt = new Date();
+      await membership.save();
+    } else {
+      // Create new pending join request
+      membership = await GroupMember.create({
+        groupId: group._id,
+        userId: req.user._id,
+        role: 'member',
+        status: 'pending'
+      });
+    }
 
     console.log(`[Groups] ${req.user.displayName} requested to join "${group.name}"`);
 

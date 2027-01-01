@@ -7,7 +7,11 @@ function timeAgo(isoStr) {
   const sec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
   if (sec < 5) return 'just now';
   if (sec < 60) return `${sec} s ago`;
-  return `${Math.floor(sec / 60)} min ago`;
+  const totalMin = Math.floor(sec / 60);
+  if (totalMin < 60) return `${totalMin} min ago`;
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  return mins > 0 ? `${hrs} hr ${mins} min ago` : `${hrs} hr ago`;
 }
 
 /**

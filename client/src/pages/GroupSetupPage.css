@@ -79,6 +79,13 @@
   border: 1px solid #fca5a5;
 }
 
+.group-setup-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
 .btn-teal-solid {
   background-color: #0d7c66;
   color: var(--color-text-inverse);
