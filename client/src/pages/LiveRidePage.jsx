@@ -966,6 +966,39 @@ export default function LiveRidePage() {
             Settings
           </button>
 
+          <button
+            type="button"
+            className={`btn members-header-btn ${isSharingLocation ? 'btn-danger' : 'btn-success'}`}
+            onClick={() => {
+              if (isSharingLocation) {
+                stopSharingAsIdle();
+              } else {
+                setIsSimulating(false);
+                setIsSharingLocation(true);
+              }
+            }}
+          >
+            {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
+          </button>
+
+          {isLeader && (
+            <button
+              type="button"
+              className="btn btn-secondary members-header-btn"
+              onClick={() => setShowDestPicker(true)}
+            >
+              {destination ? 'Change destination' : 'Set destination'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={`btn btn-secondary members-header-btn ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
+            onClick={() => setShowTestMode((v) => !v)}
+          >
+            {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
+          </button>
+
           {isLeader && (
             <button
               type="button"
@@ -981,108 +1014,76 @@ export default function LiveRidePage() {
       {/* Real-time Map */}
       <div className="tracking-view">
         <div className="floating-controls">
-          <div className="floating-card">
-            <div className="controls-actions">
-              <button
-                className={`btn ${isSharingLocation ? 'btn-danger' : 'btn-success'}`}
-                onClick={() => {
-                  if (isSharingLocation) {
-                    stopSharingAsIdle();
-                  } else {
-                    setIsSimulating(false);
-                    setIsSharingLocation(true);
-                  }
-                }}
-              >
-                {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
-              </button>
+          {(showTestMode || isSimulating || geoError || (wakeLockNotice && !wakeLockDismissed)) && (
+            <div className="floating-card">
+              {/* Collapsible Simulator / Test Controls */}
+              {(showTestMode || isSimulating) && (
+                <div className="test-mode-panel test-mode-panel-flush">
+                  <div className="controls-actions">
+                    {!isSimulating ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => {
+                          setIsSharingLocation(false);
+                          setIsSimulating(true);
+                        }}
+                      >
+                        Simulate Movement
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="btn btn-danger" onClick={stopSharingAsIdle}>
+                          Stop Sharing (Idle)
+                        </button>
+                        <button type="button" className="btn btn-secondary" onClick={simulateSignalLoss}>
+                          Simulate Signal Loss
+                        </button>
+                      </>
+                    )}
+                  </div>
 
-              {isLeader && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setShowDestPicker(true)}
-                >
-                  {destination ? 'Change destination' : 'Set destination'}
-                </button>
+                  <div className="sim-params-row">
+                    <label className="sim-param">
+                      <span>Offset from leader (m):</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="50"
+                        value={simOffsetMeters}
+                        onChange={(e) => setSimOffsetMeters(e.target.value)}
+                      />
+                    </label>
+                    <label className="sim-param">
+                      <span>Speed (m/s):</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={simSpeedMps}
+                        onChange={(e) => setSimSpeedMps(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </div>
               )}
 
-              <button
-                type="button"
-                className={`btn btn-secondary ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
-                onClick={() => setShowTestMode((v) => !v)}
-              >
-                {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
-              </button>
+              {geoError && <div className="error-banner">{geoError}</div>}
+              {wakeLockNotice && !wakeLockDismissed && (
+                <div className="wakelock-notice">
+                  <span>{wakeLockNotice}</span>
+                  <button
+                    type="button"
+                    className="btn-notice-dismiss"
+                    onClick={() => setWakeLockDismissed(true)}
+                    aria-label="Dismiss notice"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
-
-            {/* Collapsible Simulator / Test Controls */}
-            {(showTestMode || isSimulating) && (
-              <div className="test-mode-panel">
-                <div className="controls-actions">
-                  {!isSimulating ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        setIsSharingLocation(false);
-                        setIsSimulating(true);
-                      }}
-                    >
-                      Simulate Movement
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" className="btn btn-danger" onClick={stopSharingAsIdle}>
-                        Stop Sharing (Idle)
-                      </button>
-                      <button type="button" className="btn btn-secondary" onClick={simulateSignalLoss}>
-                        Simulate Signal Loss
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <div className="sim-params-row">
-                  <label className="sim-param">
-                    <span>Offset from leader (m):</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
-                      value={simOffsetMeters}
-                      onChange={(e) => setSimOffsetMeters(e.target.value)}
-                    />
-                  </label>
-                  <label className="sim-param">
-                    <span>Speed (m/s):</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={simSpeedMps}
-                      onChange={(e) => setSimSpeedMps(e.target.value)}
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {geoError && <div className="error-banner">{geoError}</div>}
-            {wakeLockNotice && !wakeLockDismissed && (
-              <div className="wakelock-notice">
-                <span>{wakeLockNotice}</span>
-                <button
-                  type="button"
-                  className="btn-notice-dismiss"
-                  onClick={() => setWakeLockDismissed(true)}
-                  aria-label="Dismiss notice"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-          </div>
+          )}
 
           <AlertBanner alerts={activeAlerts} />
 

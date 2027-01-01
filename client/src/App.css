@@ -16,8 +16,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
@@ -49,9 +50,9 @@
 .header-badges {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: 6px;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .badge {
