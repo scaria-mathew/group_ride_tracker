@@ -114,9 +114,15 @@ export default function LiveRidePage() {
       setDestination(data.activeRide.destination || null);
       setPendingRequests(data.pendingRequests || []);
 
-      // Sync latest displayName, vehicleType, and avatarUrl into existing map markers
+      // Sync latest displayName, vehicleType, avatarUrl and remove anyone no longer approved
+      const approvedIds = new Set(membersList.map((m) => m.userId));
       setMembersMap((prev) => {
-        const next = { ...prev };
+        const next = {};
+        for (const [uid, existing] of Object.entries(prev)) {
+          if (approvedIds.has(uid)) {
+            next[uid] = existing;
+          }
+        }
         for (const m of membersList) {
           if (next[m.userId]) {
             next[m.userId] = {
@@ -140,15 +146,16 @@ export default function LiveRidePage() {
 
   // Seed last-known member positions from saved points when joining/reloading an active ride
   useEffect(() => {
-    if (!activeRide?._id) return;
+    if (!activeRide?._id || approvedMembers.length === 0) return;
     let active = true;
+    const approvedIds = new Set(approvedMembers.map((m) => m.userId));
     getRidePoints(activeRide._id)
       .then((data) => {
         if (!active || !data?.members) return;
         setMembersMap((prev) => {
           const next = { ...prev };
           for (const m of data.members) {
-            if (!next[m.userId] && m.points?.length > 0) {
+            if (approvedIds.has(m.userId) && !next[m.userId] && m.points?.length > 0) {
               const lastPt = m.points[m.points.length - 1];
               next[m.userId] = {
                 userId: m.userId,
@@ -169,7 +176,12 @@ export default function LiveRidePage() {
       .catch(() => {
         // Non-blocking if seed fails
       });
+  }, [activeRide?._id, approvedMembers]);
 
+  // Seed chat messages when joining/reloading an active ride
+  useEffect(() => {
+    if (!activeRide?._id) return;
+    let active = true;
     getRideMessages(activeRide._id)
       .then((data) => {
         if (!active) return;
@@ -567,6 +579,11 @@ export default function LiveRidePage() {
     if (!window.confirm(`Remove ${name} from the group and disconnect them from this ride?`)) return;
     try {
       await removeMember(groupId, targetUserId);
+      setMembersMap((prev) => {
+        const updated = { ...prev };
+        delete updated[targetUserId];
+        return updated;
+      });
       await loadGroupData();
     } catch (err) {
       alert(err.message || 'Failed to remove member');

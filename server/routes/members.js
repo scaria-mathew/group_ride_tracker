@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { auth } from '../middleware/auth.js';
 import { assertLeader } from '../services/permissions.js';
 import { markMemberIdle } from '../services/alertEngine.js';
+import { removeFromRoomCache } from '../sockets/locationHandler.js';
 
 const router = Router();
 
@@ -90,6 +91,7 @@ router.delete('/:id/members/me', auth, async (req, res) => {
     const io = req.app.get('io');
     if (io) {
       await markMemberIdle(groupId, req.user._id.toString(), io);
+      removeFromRoomCache(groupId, req.user._id.toString());
       io.in(`user:${req.user._id.toString()}`).socketsLeave(groupId);
       io.to(groupId).emit('member:removed', {
         groupId,
@@ -141,6 +143,7 @@ router.delete('/:id/members/:userId', auth, async (req, res) => {
     const io = req.app.get('io');
     if (io) {
       await markMemberIdle(groupId, targetUserId, io);
+      removeFromRoomCache(groupId, targetUserId);
       const payload = { groupId, userId: targetUserId, reason: 'removed' };
       io.to(`user:${targetUserId}`).emit('member:removed', payload);
       io.to(groupId).emit('member:removed', payload);

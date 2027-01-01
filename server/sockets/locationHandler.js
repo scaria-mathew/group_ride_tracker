@@ -15,6 +15,13 @@ import { registerMessageHandlers } from './messageHandler.js';
 const lastKnownByRoom = new Map();
 
 /**
+ * Remove a user from the room's last-known cache (e.g., when removed or left).
+ */
+export function removeFromRoomCache(groupId, userId) {
+  lastKnownByRoom.get(groupId)?.delete(userId);
+}
+
+/**
  * Simple per-user rate limiter for location:update (min 1500ms between updates).
  */
 const lastUpdateByUser = new Map();
