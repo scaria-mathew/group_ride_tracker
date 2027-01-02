@@ -1,7 +1,7 @@
 .sos-floating-btn {
   position: absolute;
-  right: 16px;
-  bottom: 146px;
+  left: 16px;
+  bottom: 144px;
   z-index: 1001;
   width: 56px;
   height: 56px;
