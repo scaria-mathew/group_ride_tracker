@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
-import { getGroup, updateGroupName, endRide, approveMember, removeMember, getRidePoints, getRideMessages, setRideDestination, clearRideDestination, uploadLocationBatch } from '../api.js';
+import { getGroup, updateGroupName, endRide, approveMember, removeMember, leaveGroup, getRidePoints, getRideMessages, setRideDestination, clearRideDestination, uploadLocationBatch } from '../api.js';
 import { fetchOsrmRoute } from '../services/routing.js';
 import { Map } from '../components/Map.jsx';
 import ConsentScreen from '../components/ConsentScreen.jsx';
@@ -610,6 +610,21 @@ export default function LiveRidePage() {
     }
   };
 
+  const handleLeaveGroup = async () => {
+    if (!window.confirm('Leave this group?')) return;
+    try {
+      setIsSharingLocation(false);
+      setIsSimulating(false);
+      if (socket) {
+        socket.emit('location:stop');
+      }
+      await leaveGroup(groupId);
+      navigate('/groups', { replace: true });
+    } catch (err) {
+      alert(err.message || 'Failed to leave group');
+    }
+  };
+
   const handleRemoveMemberMidRide = async (targetUserId, name) => {
     if (!window.confirm(`Remove ${name} from the group and disconnect them from this ride?`)) return;
     try {
@@ -950,13 +965,21 @@ export default function LiveRidePage() {
               </span>
             )}
 
-            {isLeader && (
+            {isLeader ? (
               <button
                 type="button"
                 className="btn btn-danger end-ride-top-btn"
                 onClick={handleEndRide}
               >
                 End ride
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-danger end-ride-top-btn"
+                onClick={handleLeaveGroup}
+              >
+                Leave group
               </button>
             )}
           </div>

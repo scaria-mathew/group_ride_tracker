@@ -17,6 +17,7 @@ export default function ProfileSettingsModal({ onClose }) {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [vehicleType, setVehicleType] = useState(user?.vehicleType || 'bike');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || null);
+  const [selectedTheme, setSelectedTheme] = useState(themeMode);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
@@ -49,6 +50,7 @@ export default function ProfileSettingsModal({ onClose }) {
         vehicleType,
         avatarUrl
       });
+      setThemeMode(selectedTheme);
       updateUser(updated);
       onClose();
     } catch (err) {
@@ -153,22 +155,22 @@ export default function ProfileSettingsModal({ onClose }) {
             <div className="theme-toggle-row">
               <button
                 type="button"
-                className={`theme-pill ${themeMode === 'auto' ? 'theme-pill-active' : ''}`}
-                onClick={() => setThemeMode('auto')}
+                className={`theme-pill ${selectedTheme === 'auto' ? 'theme-pill-active' : ''}`}
+                onClick={() => setSelectedTheme('auto')}
               >
                 Auto (6 AM–6 PM)
               </button>
               <button
                 type="button"
-                className={`theme-pill ${themeMode === 'light' ? 'theme-pill-active' : ''}`}
-                onClick={() => setThemeMode('light')}
+                className={`theme-pill ${selectedTheme === 'light' ? 'theme-pill-active' : ''}`}
+                onClick={() => setSelectedTheme('light')}
               >
                 Light
               </button>
               <button
                 type="button"
-                className={`theme-pill ${themeMode === 'dark' ? 'theme-pill-active' : ''}`}
-                onClick={() => setThemeMode('dark')}
+                className={`theme-pill ${selectedTheme === 'dark' ? 'theme-pill-active' : ''}`}
+                onClick={() => setSelectedTheme('dark')}
               >
                 Dark
               </button>
