@@ -1012,6 +1012,34 @@ export default function LiveRidePage() {
             {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
           </button>
         </div>
+
+        {destination && (
+          <div className="header-destination-bar">
+            <div className="header-dest-left">
+              <span className="header-dest-pin" aria-hidden="true">📍</span>
+              <div className="header-dest-text">
+                <span className="header-dest-name">{destination.name}</span>
+                <span className="header-dest-distance">
+                  {isLoadingRoute
+                    ? 'Calculating road route…'
+                    : plannedRoute
+                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km`
+                      : routeError || 'Road route unavailable'}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-route-refresh"
+              onClick={() => calculateRoute(destination)}
+              disabled={isLoadingRoute}
+              aria-label="Recalculate route"
+              title="Recalculate road route"
+            >
+              ↻
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Real-time Map */}
@@ -1114,31 +1142,6 @@ export default function LiveRidePage() {
                 onClick={() => setIsPickingOnMap(false)}
               >
                 Cancel
-              </button>
-            </div>
-          )}
-
-          {destination && (
-            <div className="floating-card dest-route-banner">
-              <div className="dest-route-info">
-                <strong>{destination.name}</strong>
-                <span className="dest-route-meta">
-                  {isLoadingRoute
-                    ? 'Calculating road route…'
-                    : plannedRoute
-                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km`
-                      : routeError || 'Road route unavailable'}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn-route-refresh"
-                onClick={() => calculateRoute(destination)}
-                disabled={isLoadingRoute}
-                aria-label="Recalculate route"
-                title="Recalculate road route"
-              >
-                ↻
               </button>
             </div>
           )}
