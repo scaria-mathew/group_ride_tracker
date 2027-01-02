@@ -102,7 +102,7 @@
 /* Map Overlay Controls (+/- Zoom and Follow/Free-pan) */
 .map-controls-stack {
   position: absolute;
-  bottom: 204px;
+  bottom: 150px;
   right: 16px;
   z-index: 1000;
   display: flex;
