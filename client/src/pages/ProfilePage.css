@@ -84,16 +84,16 @@
   color: var(--color-text);
 }
 
-/* Active (selected) vehicle button */
+/* Active (selected) vehicle button — clean elevated neutral */
 .vehicle-btn-active {
-  background-color: #0d7c66;
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 
 .vehicle-btn-active:hover {
-  background-color: #0a6b58;
-  color: #ffffff;
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* Error message */
