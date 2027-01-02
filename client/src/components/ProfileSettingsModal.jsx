@@ -18,10 +18,15 @@ export default function ProfileSettingsModal({ onClose }) {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [vehicleType, setVehicleType] = useState(user?.vehicleType || 'bike');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || null);
-  const [selectedTheme, setSelectedTheme] = useState(themeMode);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
+  const initialThemeRef = useRef(themeMode);
+
+  const handleCancel = () => {
+    setThemeMode(initialThemeRef.current);
+    onClose();
+  };
 
   const handlePhotoChange = async (e) => {
     const file = e.target.files?.[0];
@@ -51,7 +56,6 @@ export default function ProfileSettingsModal({ onClose }) {
         vehicleType,
         avatarUrl
       });
-      setThemeMode(selectedTheme);
       updateUser(updated);
       onClose();
     } catch (err) {
@@ -72,12 +76,12 @@ export default function ProfileSettingsModal({ onClose }) {
   };
 
   return (
-    <div className="settings-modal-backdrop" onClick={onClose}>
+    <div className="settings-modal-backdrop" onClick={handleCancel}>
       <div className="settings-modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="settings-sheet-handle" aria-hidden="true" />
         <div className="settings-modal-header">
           <h2>Profile &amp; Settings</h2>
-          <button type="button" className="settings-modal-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="settings-modal-close" onClick={handleCancel} aria-label="Close">
             ✕
           </button>
         </div>
@@ -159,22 +163,22 @@ export default function ProfileSettingsModal({ onClose }) {
             <div className="segmented-control">
               <button
                 type="button"
-                className={`segmented-item ${selectedTheme === 'auto' ? 'segmented-item-active' : ''}`}
-                onClick={() => setSelectedTheme('auto')}
+                className={`segmented-item ${themeMode === 'auto' ? 'segmented-item-active' : ''}`}
+                onClick={() => setThemeMode('auto')}
               >
                 Auto
               </button>
               <button
                 type="button"
-                className={`segmented-item ${selectedTheme === 'light' ? 'segmented-item-active' : ''}`}
-                onClick={() => setSelectedTheme('light')}
+                className={`segmented-item ${themeMode === 'light' ? 'segmented-item-active' : ''}`}
+                onClick={() => setThemeMode('light')}
               >
                 Light
               </button>
               <button
                 type="button"
-                className={`segmented-item ${selectedTheme === 'dark' ? 'segmented-item-active' : ''}`}
-                onClick={() => setSelectedTheme('dark')}
+                className={`segmented-item ${themeMode === 'dark' ? 'segmented-item-active' : ''}`}
+                onClick={() => setThemeMode('dark')}
               >
                 Dark
               </button>
