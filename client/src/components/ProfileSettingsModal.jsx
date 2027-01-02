@@ -4,6 +4,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { updateProfile, deleteMyData } from '../api.js';
 import { resizeImageToAvatar } from '../utils/imageResize.js';
 import Avatar from './Avatar.jsx';
+import VehicleIcon from './VehicleIcon.jsx';
 import './ProfileSettingsModal.css';
 
 /**
@@ -73,6 +74,7 @@ export default function ProfileSettingsModal({ onClose }) {
   return (
     <div className="settings-modal-backdrop" onClick={onClose}>
       <div className="settings-modal-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="settings-sheet-handle" aria-hidden="true" />
         <div className="settings-modal-header">
           <h2>Profile &amp; Settings</h2>
           <button type="button" className="settings-modal-close" onClick={onClose} aria-label="Close">
@@ -131,20 +133,22 @@ export default function ProfileSettingsModal({ onClose }) {
           {/* Vehicle */}
           <div className="form-group">
             <label>Vehicle</label>
-            <div className="vehicle-toggle">
+            <div className="segmented-control">
               <button
                 type="button"
-                className={`vehicle-btn ${vehicleType === 'bike' ? 'vehicle-btn-active' : ''}`}
+                className={`segmented-item ${vehicleType === 'bike' ? 'segmented-item-active' : ''}`}
                 onClick={() => setVehicleType('bike')}
               >
-                Bike
+                <VehicleIcon type="bike" size={18} />
+                <span>Bike</span>
               </button>
               <button
                 type="button"
-                className={`vehicle-btn ${vehicleType === 'car' ? 'vehicle-btn-active' : ''}`}
+                className={`segmented-item ${vehicleType === 'car' ? 'segmented-item-active' : ''}`}
                 onClick={() => setVehicleType('car')}
               >
-                Car
+                <VehicleIcon type="car" size={18} />
+                <span>Car</span>
               </button>
             </div>
           </div>
@@ -152,29 +156,30 @@ export default function ProfileSettingsModal({ onClose }) {
           {/* Theme Mode */}
           <div className="form-group">
             <label>Appearance</label>
-            <div className="theme-toggle-row">
+            <div className="segmented-control">
               <button
                 type="button"
-                className={`theme-pill ${selectedTheme === 'auto' ? 'theme-pill-active' : ''}`}
+                className={`segmented-item ${selectedTheme === 'auto' ? 'segmented-item-active' : ''}`}
                 onClick={() => setSelectedTheme('auto')}
               >
-                Auto (6 AM–6 PM)
+                Auto
               </button>
               <button
                 type="button"
-                className={`theme-pill ${selectedTheme === 'light' ? 'theme-pill-active' : ''}`}
+                className={`segmented-item ${selectedTheme === 'light' ? 'segmented-item-active' : ''}`}
                 onClick={() => setSelectedTheme('light')}
               >
                 Light
               </button>
               <button
                 type="button"
-                className={`theme-pill ${selectedTheme === 'dark' ? 'theme-pill-active' : ''}`}
+                className={`segmented-item ${selectedTheme === 'dark' ? 'segmented-item-active' : ''}`}
                 onClick={() => setSelectedTheme('dark')}
               >
                 Dark
               </button>
             </div>
+            <span className="settings-hint">Auto switches at 6 AM &amp; 6 PM</span>
           </div>
 
           {error && <div className="settings-error">{error}</div>}
@@ -187,10 +192,19 @@ export default function ProfileSettingsModal({ onClose }) {
         <div className="settings-danger-zone">
           <button
             type="button"
-            className="btn btn-secondary settings-delete-btn"
+            className="settings-delete-row"
             onClick={handleDeleteAccount}
           >
-            Delete profile &amp; stored data
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6h12Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Delete profile &amp; stored data</span>
           </button>
         </div>
       </div>

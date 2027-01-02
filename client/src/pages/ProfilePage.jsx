@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { createUser } from '../api.js';
 import { resizeImageToAvatar } from '../utils/imageResize.js';
 import Avatar from '../components/Avatar.jsx';
+import VehicleIcon from '../components/VehicleIcon.jsx';
 import './ProfilePage.css';
 
 /**
@@ -118,14 +119,16 @@ export default function ProfilePage() {
               className={`vehicle-btn ${vehicleType === 'bike' ? 'vehicle-btn-active' : ''}`}
               onClick={() => setVehicleType('bike')}
             >
-              Bike
+              <VehicleIcon type="bike" size={18} />
+              <span>Bike</span>
             </button>
             <button
               type="button"
               className={`vehicle-btn ${vehicleType === 'car' ? 'vehicle-btn-active' : ''}`}
               onClick={() => setVehicleType('car')}
             >
-              Car
+              <VehicleIcon type="car" size={18} />
+              <span>Car</span>
             </button>
           </div>
         </div>

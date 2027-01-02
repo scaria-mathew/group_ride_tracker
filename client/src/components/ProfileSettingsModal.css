@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 2250;
-  background-color: rgba(15, 23, 42, 0.55);
+  background-color: rgba(15, 23, 42, 0.52);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -11,12 +11,12 @@
 .settings-modal-sheet {
   width: 100%;
   max-width: 460px;
-  max-height: 90vh;
+  max-height: 92dvh;
   overflow-y: auto;
   background-color: var(--color-surface);
-  border-top-left-radius: var(--radius-lg);
-  border-top-right-radius: var(--radius-lg);
-  padding: var(--spacing-5);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 10px 20px 20px;
   box-shadow: var(--shadow-lg);
 }
 
@@ -25,7 +25,22 @@
     align-items: center;
   }
   .settings-modal-sheet {
-    border-radius: var(--radius-lg);
+    border-radius: 20px;
+    padding: 16px 24px 24px;
+  }
+}
+
+.settings-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--color-border);
+  margin: 0 auto 12px;
+}
+
+@media (min-width: 640px) {
+  .settings-sheet-handle {
+    display: none;
   }
 }
 
@@ -51,6 +66,9 @@
   font-size: 16px;
   cursor: pointer;
   color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .settings-avatar-row {
@@ -63,38 +81,64 @@
 .settings-avatar-btns {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
   flex-wrap: wrap;
 }
 
 .settings-photo-btn {
-  min-height: 40px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
 }
 
-.theme-toggle-row {
+/* Unified Segmented Control (Google Maps / Material style) */
+.segmented-control {
   display: flex;
-  gap: var(--spacing-2);
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--color-surface-dim);
+  border-radius: 12px;
 }
 
-.theme-pill {
+.segmented-item {
   flex: 1;
-  min-height: 42px;
-  padding: 6px 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-muted);
   font-family: inherit;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-  color: var(--color-text);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.theme-pill-active {
+.segmented-item:hover {
+  color: var(--color-text);
+}
+
+.segmented-item-active {
   background-color: #0d7c66;
-  border-color: #0d7c66;
   color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.segmented-item-active:hover {
+  color: #ffffff;
+}
+
+.settings-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .settings-error {
@@ -108,17 +152,34 @@
 
 .settings-save-btn {
   width: 100%;
-  min-height: 48px;
-  border-radius: var(--radius-md);
+  min-height: 46px;
+  border-radius: var(--radius-full);
+  font-weight: 700;
 }
 
 .settings-danger-zone {
   margin-top: var(--spacing-4);
-  padding-top: var(--spacing-4);
+  padding-top: var(--spacing-2);
   border-top: 1px solid var(--color-border);
 }
 
-.settings-delete-btn {
+.settings-delete-row {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  background: transparent;
+  border: none;
   color: var(--color-danger);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+
+.settings-delete-row:hover {
+  background-color: rgba(220, 38, 38, 0.08);
 }

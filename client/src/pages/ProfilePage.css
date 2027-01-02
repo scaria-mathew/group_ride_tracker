@@ -52,41 +52,48 @@
   font-size: var(--font-size-sm);
 }
 
-/* Vehicle toggle — pill-style buttons like the wireframe */
+/* Vehicle toggle — unified segmented control */
 .vehicle-toggle {
   display: flex;
-  gap: var(--spacing-2);
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--color-surface-dim);
+  border-radius: 12px;
 }
 
 .vehicle-btn {
   flex: 1;
-  min-height: var(--min-touch-target);
+  min-height: 42px;
   padding: var(--spacing-2) var(--spacing-3);
   font-size: var(--font-size-base);
   font-weight: 600;
   font-family: inherit;
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface);
-  color: var(--color-text);
+  border: none;
+  border-radius: 9px;
+  background-color: transparent;
+  color: var(--color-text-muted);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   transition: all 0.15s ease;
 }
 
 .vehicle-btn:hover {
-  border-color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
-/* Active (selected) vehicle button — teal fill like wireframe */
+/* Active (selected) vehicle button */
 .vehicle-btn-active {
   background-color: #0d7c66;
-  color: var(--color-text-inverse);
-  border-color: #0d7c66;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 .vehicle-btn-active:hover {
   background-color: #0a6b58;
-  border-color: #0a6b58;
+  color: #ffffff;
 }
 
 /* Error message */
