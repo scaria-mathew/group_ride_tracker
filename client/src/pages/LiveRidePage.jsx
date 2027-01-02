@@ -978,29 +978,13 @@ export default function LiveRidePage() {
             {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
           </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary members-header-btn"
-            onClick={() => setShowMembersModal(true)}
-          >
-            Members ({approvedMembers.length})
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-secondary members-header-btn"
-            onClick={() => setShowSettings(true)}
-          >
-            Settings
-          </button>
-
-          {isLeader && (
+          {isLeader && !destination && (
             <button
               type="button"
               className="btn btn-secondary members-header-btn"
               onClick={() => setShowDestPicker(true)}
             >
-              {destination ? 'Change destination' : 'Set destination'}
+              Set destination
             </button>
           )}
 
@@ -1025,16 +1009,29 @@ export default function LiveRidePage() {
                     : routeError || 'Road route unavailable'}
               </span>
             </div>
-            <button
-              type="button"
-              className="btn-route-refresh"
-              onClick={() => calculateRoute(destination)}
-              disabled={isLoadingRoute}
-              aria-label="Recalculate route"
-              title="Recalculate road route"
-            >
-              ↻
-            </button>
+            <div className="header-dest-actions">
+              <button
+                type="button"
+                className="btn-route-refresh"
+                onClick={() => calculateRoute(destination)}
+                disabled={isLoadingRoute}
+                aria-label="Recalculate route"
+                title="Recalculate road route"
+              >
+                ↻
+              </button>
+              {isLeader && (
+                <button
+                  type="button"
+                  className="btn-route-refresh"
+                  onClick={() => setShowDestPicker(true)}
+                  aria-label="Change or clear destination"
+                  title="Change or clear destination"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
         )}
       </header>
@@ -1186,6 +1183,35 @@ export default function LiveRidePage() {
             isPickingDestination={isPickingOnMap}
             onMapPick={handleMapPick}
           />
+          <button
+            type="button"
+            className="settings-floating-btn"
+            onClick={() => setShowSettings(true)}
+            aria-label="Profile & Settings"
+            title="Profile & Settings"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4Z"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           <SosButton
             memberCount={approvedMembers.length}
             onTriggerSos={handleTriggerSos}
@@ -1205,6 +1231,15 @@ export default function LiveRidePage() {
         <div className="members-drawer">
           <div className="members-drawer-header">
             <h3>Group Vehicles ({memberList.length})</h3>
+            {isLeader && (
+              <button
+                type="button"
+                className="btn-manage-members"
+                onClick={() => setShowMembersModal(true)}
+              >
+                Manage
+              </button>
+            )}
           </div>
           <div className="members-grid">
             {memberList.length === 0 ? (
