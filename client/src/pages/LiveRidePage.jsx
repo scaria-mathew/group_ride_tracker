@@ -1015,18 +1015,15 @@ export default function LiveRidePage() {
 
         {destination && (
           <div className="header-destination-bar">
-            <div className="header-dest-left">
-              <span className="header-dest-pin" aria-hidden="true">📍</span>
-              <div className="header-dest-text">
-                <span className="header-dest-name">{destination.name}</span>
-                <span className="header-dest-distance">
-                  {isLoadingRoute
-                    ? 'Calculating road route…'
-                    : plannedRoute
-                      ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km`
-                      : routeError || 'Road route unavailable'}
-                </span>
-              </div>
+            <div className="header-dest-text">
+              <span className="header-dest-name">{destination.name}</span>
+              <span className="header-dest-distance">
+                {isLoadingRoute
+                  ? 'Calculating road route…'
+                  : plannedRoute
+                    ? `${(plannedRoute.distanceMeters / 1000).toFixed(1)} km`
+                    : routeError || 'Road route unavailable'}
+              </span>
             </div>
             <button
               type="button"
