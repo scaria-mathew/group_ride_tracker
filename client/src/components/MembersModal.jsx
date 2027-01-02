@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler.js';
 import Avatar from './Avatar.jsx';
 import './MembersModal.css';
 
@@ -23,6 +24,7 @@ export default function MembersModal({
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
+  useModalBackHandler(true, onClose);
 
   const handleCopy = async () => {
     if (!group?.code) return;

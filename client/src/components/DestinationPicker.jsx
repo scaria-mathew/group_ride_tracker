@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler.js';
 import { searchNominatim } from '../services/routing.js';
 import './DestinationPicker.css';
 
@@ -17,6 +18,7 @@ export default function DestinationPicker({
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  useModalBackHandler(true, onClose);
 
   // Debounced Nominatim search (400ms) with AbortController cleanup
   useEffect(() => {

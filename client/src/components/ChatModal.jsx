@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useModalBackHandler } from '../hooks/useModalBackHandler.js';
 import './ChatModal.css';
 
 const QUICK_MESSAGES = [
@@ -36,6 +37,7 @@ export default function ChatModal({
 }) {
   const [text, setText] = useState('');
   const threadEndRef = useRef(null);
+  useModalBackHandler(true, onClose);
 
   // Combine chat messages and SOS notices in chronological order
   const timeline = [

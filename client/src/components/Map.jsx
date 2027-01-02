@@ -100,9 +100,21 @@ function MapControlsOverlay({ autoFollow, onToggleFollow, hasSelfPosition }) {
           type="button"
           className={`map-follow-btn ${autoFollow ? 'map-follow-active' : ''}`}
           onClick={onToggleFollow}
-          title={autoFollow ? 'Map follows your GPS (click for Free pan)' : 'Free pan (click to Follow GPS)'}
+          aria-label={autoFollow ? 'Following GPS (tap for Free pan)' : 'Free pan (tap to Follow GPS)'}
+          title={autoFollow ? 'Following GPS (tap for Free pan)' : 'Free pan (tap to Follow GPS)'}
         >
-          {autoFollow ? 'Following' : 'Free pan'}
+          {autoFollow ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+              <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          )}
         </button>
       )}
     </div>

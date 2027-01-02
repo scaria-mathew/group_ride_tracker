@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { useModalBackHandler } from '../hooks/useModalBackHandler.js';
 import { updateProfile, deleteMyData } from '../api.js';
 import { resizeImageToAvatar } from '../utils/imageResize.js';
 import Avatar from './Avatar.jsx';
@@ -27,6 +28,8 @@ export default function ProfileSettingsModal({ onClose }) {
     setThemeMode(initialThemeRef.current);
     onClose();
   };
+
+  useModalBackHandler(true, handleCancel);
 
   const handlePhotoChange = async (e) => {
     const file = e.target.files?.[0];
