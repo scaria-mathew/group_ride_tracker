@@ -64,7 +64,8 @@
   font-size: 13px;
   font-weight: 700;
   color: #0d7c66;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .header-dest-actions {
