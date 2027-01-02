@@ -85,9 +85,9 @@
   flex-wrap: wrap;
 }
 
-.settings-photo-btn {
-  min-height: 32px;
-  height: 32px;
+.settings-modal-sheet .btn.settings-photo-btn {
+  min-height: 30px;
+  height: 30px;
   padding: 0 12px;
   border-radius: var(--radius-full);
   font-size: 12px;

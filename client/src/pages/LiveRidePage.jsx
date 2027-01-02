@@ -1001,16 +1001,6 @@ export default function LiveRidePage() {
             {isSharingLocation ? 'Stop GPS' : 'Share GPS'}
           </button>
 
-          {isLeader && !destination && (
-            <button
-              type="button"
-              className="btn btn-secondary members-header-btn"
-              onClick={() => setShowDestPicker(true)}
-            >
-              Set destination
-            </button>
-          )}
-
           <button
             type="button"
             className={`btn btn-secondary members-header-btn ${showTestMode || isSimulating ? 'btn-test-active' : ''}`}
@@ -1018,6 +1008,16 @@ export default function LiveRidePage() {
           >
             {showTestMode || isSimulating ? 'Hide test' : 'Test mode'}
           </button>
+
+          {isLeader && !destination && (
+            <button
+              type="button"
+              className="btn btn-secondary members-header-btn btn-set-dest-outline"
+              onClick={() => setShowDestPicker(true)}
+            >
+              Set destination
+            </button>
+          )}
         </div>
 
         {destination && (
