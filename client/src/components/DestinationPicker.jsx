@@ -55,6 +55,7 @@ export default function DestinationPicker({
   return (
     <div className="dest-modal-backdrop" onClick={onClose}>
       <div className="dest-modal-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="dest-sheet-handle" aria-hidden="true" />
         <div className="dest-modal-header">
           <h2>Set destination</h2>
           <button type="button" className="dest-modal-close" onClick={onClose} aria-label="Close">
@@ -66,7 +67,7 @@ export default function DestinationPicker({
         <div className="dest-search-group">
           <input
             type="text"
-            className="form-input"
+            className="dest-search-input"
             placeholder="Search place or landmark…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -94,19 +95,19 @@ export default function DestinationPicker({
         )}
 
         {/* Map pick & Clear actions */}
-        <div className="dest-actions">
+        <div className="dest-actions-list">
           <button
             type="button"
-            className="btn btn-teal-outline dest-action-btn"
+            className="dest-list-action"
             onClick={onStartMapPick}
           >
-            📍 Pick on map
+            Pick on map
           </button>
 
           {currentDestination && (
             <button
               type="button"
-              className="btn btn-danger dest-action-btn"
+              className="dest-list-action dest-list-action-danger"
               onClick={onClearDestination}
             >
               Clear destination
