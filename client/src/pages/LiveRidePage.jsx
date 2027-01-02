@@ -90,6 +90,7 @@ export default function LiveRidePage() {
   const [isSavingHeaderName, setIsSavingHeaderName] = useState(false);
   const [messageToast, setMessageToast] = useState(null);
   const [wakeLockDismissed, setWakeLockDismissed] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
@@ -947,7 +948,28 @@ export default function LiveRidePage() {
             )}
             <span className="header-subtitle">
               {displayName} ({vehicleType === 'car' ? 'Car' : 'Bike'})
-              {group?.code ? ` • Code: ${group.code}` : ''} &bull; Ride Active
+              {group?.code && (
+                <>
+                  {' '}•{' '}
+                  <button
+                    type="button"
+                    className={`btn-header-code ${codeCopied ? 'is-copied' : ''}`}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(group.code);
+                        setCodeCopied(true);
+                        setTimeout(() => setCodeCopied(false), 1800);
+                      } catch {
+                        // ignore if clipboard is unavailable
+                      }
+                    }}
+                    title="Tap to copy group code"
+                  >
+                    {codeCopied ? 'Copied!' : `Code: ${group.code}`}
+                  </button>
+                </>
+              )}{' '}
+              &bull; Ride Active
             </span>
           </div>
 
